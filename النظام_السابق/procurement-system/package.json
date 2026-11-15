@@ -1,0 +1,21 @@
+{
+  "name": "x-procurement-system",
+  "version": "0.3.4012",
+  "description": "نظام طلبات الشراء - شركة إكس للتطوير العقاري",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node seed.js --reset",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.2"
+  }
+}

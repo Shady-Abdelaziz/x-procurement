@@ -1,0 +1,10 @@
+node_modules/
+.claude/
+
+# New system: local settings, demo database and uploaded files
+procurement-system-v2/.env
+procurement-system-v2/data/*.db*
+procurement-system-v2/uploads/
+
+# The previous developer's .env holds secrets (sample values); not published.
+النظام_السابق/procurement-system/.env

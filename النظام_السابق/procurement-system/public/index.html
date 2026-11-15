@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام طلبات الشراء - شركة إكس</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ===================== Header ===================== -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">X</span>
+      <span>نظام طلبات الشراء</span>
+    </div>
+    <nav id="nav" class="hidden">
+      <a href="#" data-view="my">طلباتي</a>
+      <a href="#" data-view="inbox">بانتظار اعتمادي</a>
+      <a href="#" data-view="new">طلب جديد</a>
+      <a href="#" data-view="delegation">التفويض</a>
+      <a href="#" data-view="reports">التقارير</a>
+    </nav>
+    <div id="userbox" class="userbox hidden">
+      <span id="userName"></span>
+      <button id="logoutBtn" class="btn btn-light">خروج</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ===================== Login ===================== -->
+    <section id="view-login" class="card narrow">
+      <h2>تسجيل الدخول</h2>
+      <form id="loginForm">
+        <label>اسم المستخدم</label>
+        <input type="text" id="username" autocomplete="username" required />
+        <label>كلمة المرور</label>
+        <input type="password" id="password" autocomplete="current-password" required />
+        <button type="submit" class="btn">دخول</button>
+        <p id="loginError" class="error"></p>
+      </form>
+    </section>
+
+    <!-- ===================== My requests ===================== -->
+    <section id="view-my" class="card hidden">
+      <div class="row-between">
+        <h2>طلباتي</h2>
+        <div class="search">
+          <input type="text" id="searchBox" placeholder="بحث باسم الصنف..." />
+          <button id="searchBtn" class="btn btn-light">بحث</button>
+        </div>
+      </div>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>رقم الطلب</th>
+            <th>المشروع</th>
+            <th>الصنف</th>
+            <th>المبلغ</th>
+            <th>الحالة</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="myTable"></tbody>
+      </table>
+    </section>
+
+    <!-- ===================== Inbox ===================== -->
+    <section id="view-inbox" class="card hidden">
+      <h2>بانتظار اعتمادي</h2>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>رقم الطلب</th>
+            <th>الطالب</th>
+            <th>المشروع</th>
+            <th>الصنف</th>
+            <th>المبلغ</th>
+            <th>الحالة</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="inboxTable"></tbody>
+      </table>
+    </section>
+
+    <!-- ===================== Request detail ===================== -->
+    <section id="view-detail" class="card hidden">
+      <div id="detailBox"></div>
+      <div id="approveBox" class="actions hidden">
+        <textarea id="approveComment" placeholder="ملاحظة (اختياري)"></textarea>
+        <button id="approveBtn" class="btn">اعتماد</button>
+        <button id="rejectBtn" class="btn btn-danger">رفض</button>
+      </div>
+      <h3>المرفقات</h3>
+      <ul id="attachmentsList"></ul>
+      <form id="uploadForm">
+        <input type="file" id="fileInput" />
+        <button type="submit" class="btn btn-light">رفع ملف</button>
+      </form>
+      <h3>إضافة ملاحظة</h3>
+      <textarea id="notesInput"></textarea>
+      <button id="saveNotesBtn" class="btn btn-light">حفظ الملاحظات</button>
+    </section>
+
+    <!-- ===================== New request ===================== -->
+    <section id="view-new" class="card narrow hidden">
+      <h2>طلب شراء جديد</h2>
+      <form id="newForm">
+        <label>المشروع</label>
+        <select id="nProject">
+          <option>الواحة</option>
+          <option>النخيل</option>
+          <option>برج الياسمين</option>
+        </select>
+        <label>الصنف</label>
+        <input type="text" id="nItem" required />
+        <label>الكمية</label>
+        <input type="number" id="nQty" value="1" min="1" />
+        <label>المبلغ (ر.س)</label>
+        <input type="number" id="nAmount" step="0.01" required />
+        <label>المورد</label>
+        <input type="text" id="nVendor" />
+        <label>ملاحظات</label>
+        <textarea id="nNotes"></textarea>
+        <button type="submit" class="btn">إرسال الطلب</button>
+      </form>
+    </section>
+
+    <!-- ===================== Delegation ===================== -->
+    <section id="view-delegation" class="card hidden">
+      <h2>إعدادات التفويض</h2>
+      <p class="muted">فوّض صلاحيات الاعتماد لشخص آخر أثناء الإجازة.</p>
+      <form id="delegationForm" class="inline-form">
+        <label>من</label>
+        <select id="dFrom"></select>
+        <label>إلى</label>
+        <select id="dTo"></select>
+        <button type="submit" class="btn">إضافة تفويض</button>
+      </form>
+      <table class="table">
+        <thead>
+          <tr><th>المفوِّض</th><th>المفوَّض إليه</th><th>تاريخ الإنشاء</th><th></th></tr>
+        </thead>
+        <tbody id="delegationTable"></tbody>
+      </table>
+    </section>
+
+    <!-- ===================== Reports ===================== -->
+    <section id="view-reports" class="card hidden">
+      <h2>التقارير</h2>
+      <div id="reportsBox"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
