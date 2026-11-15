@@ -1,9 +1,10 @@
 node_modules/
 .claude/
 
-# New system: local settings, demo database and uploaded files
-procurement-system-v2/.env
+# New system: demo database, its generated password, and uploaded files.
+# (procurement-system-v2/.env is committed on purpose: it holds no secrets.)
 procurement-system-v2/data/*.db*
+procurement-system-v2/data/demo-password.txt
 procurement-system-v2/uploads/
 
 # The previous developer's .env holds secrets (sample values); not published.

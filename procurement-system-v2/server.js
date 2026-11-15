@@ -81,8 +81,14 @@ if (require.main === module) {
   const { openDb } = require('./db');
   const cfg = loadConfig();
   const db = openDb(cfg.dbPath);
-  const users = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
-  if (!users) console.warn('[server] The database is empty. Run `npm run seed` first.');
+  // First start: create the demo data so one command is enough to try the app.
+  if (process.env.NODE_ENV !== 'production') {
+    const demo = require('./scripts/seed');
+    const created = demo.seedIfEmpty(db, { dbPath: cfg.dbPath, uploadDir: cfg.uploadDir });
+    const password = created || demo.readDemoPassword(cfg.dbPath);
+    if (created) console.log('Created the demo data.');
+    if (password) demo.printPassword(password, cfg.dbPath);
+  }
   createApp({ db, uploadDir: cfg.uploadDir, appOrigin: cfg.appOrigin, cookieSecure: cfg.cookieSecure })
     .listen(cfg.port, cfg.host, () => console.log(`Purchase requests: ${cfg.appOrigin} (listening on ${cfg.host}:${cfg.port})`));
 }

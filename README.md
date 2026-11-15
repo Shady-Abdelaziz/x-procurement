@@ -1,93 +1,180 @@
-# نظام طلبات الشراء والاعتماد — شركة إكس للتطوير العقاري
+# Purchase Request & Approval System — X Real Estate Development
+
+**[English](#english)** · **[العربية](#العربية)**
+
+---
+
+## English
+
+A technical assessment. The brief came from Sara, Operations Manager. Purchase requests are run today through a WhatsApp group and an Excel sheet, and the chaos is growing.
+
+### Run it
+
+Requires **Node.js 22.13 or newer** (`node -v`).
+
+```bash
+cd procurement-system-v2
+npm start
+```
+
+That one command installs the dependencies and creates the demo data on first start. A ready `.env` is included and holds no secrets.
+
+Open **http://localhost:3000** and sign in:
+
+> **Username:** `test` · **Password:** `test`
+>
+> An administrator account that sees every request, the dashboard, delegations, suppliers and the audit log.
+
+To try each role, every demo account also uses the password **`test`**:
+
+| Account | Role |
+|---|---|
+| `nawaf` | Site engineer |
+| `bandar` | Project manager |
+| `fahd` | CFO |
+| `saad` | Finance (CFO's delegate) |
+| `ceo` | CEO |
+| `reem` | Procurement |
+| `sara` | Operations |
+| `supplier1` | External supplier |
+
+The full account list and step-by-step test scenarios for every role are in [`طريقة_التشغيل.md`](procurement-system-v2/طريقة_التشغيل.md). Open the browser in phone view (F12 → device icon): the app is built for site staff on mobile.
+
+| Command (inside `procurement-system-v2`) | What it does |
+|---|---|
+| `npm test` | 44 automated tests: approval matrix, delegation, access control, files |
+| `npm run analyze` | Re-runs the data analysis on the Excel sheet and the chat |
+| `npm run reset` | Stop the server first. Wipes the demo data and starts over |
+
+### What I understood was asked
+
+Understand the purchasing problem from the real data, decide what to build, build it, and explain every decision.
+
+The brief left three decisions open:
+- reuse or rebuild the previous developer's code;
+- the scope;
+- the tool.
+
+Constraints that were not in the written brief, and that the system handles:
+- Site staff use only a mobile phone.
+- The CFO (Fahd) is on leave 20–31 October with Saad as delegate, and this repeats every few months.
+- Management suspects people get around approval limits.
+- Suppliers will log in later.
+- When Sara can't be reached: decide and write down why.
+
+### What is delivered
+
+| Deliverable | Where |
+|---|---|
+| Working system | [`procurement-system-v2/`](procurement-system-v2/) |
+| Run & test guide (Arabic) | [`procurement-system-v2/طريقة_التشغيل.md`](procurement-system-v2/طريقة_التشغيل.md) |
+| Data analysis of the Excel sheet and the chat, reproducible with a script | [`procurement-system-v2/docs/DATA_ANALYSIS.md`](procurement-system-v2/docs/DATA_ANALYSIS.md) |
+| Previous code review: **rebuild**, with file:line evidence | [`docs/old-system-review.md`](docs/old-system-review.md) |
+| Decisions made without Sara | [`procurement-system-v2/README.md`](procurement-system-v2/README.md) |
+| Final design document | [`docs/designs/procurement-system.md`](docs/designs/procurement-system.md) |
+| Design draft and review reports | [`docs/review/`](docs/review/) |
+| Original assessment files | `طلبات_الشراء.xlsx`, `محادثة_القروب.txt`, `جدول_الصلاحيات.pdf`, `النظام_السابق/` |
+
+### How each problem is solved
+
+| Problem | Solution |
+|---|---|
+| Requests get lost in the group | The request is filed from the phone with a quotation photo and gets a number at once |
+| "OK approved" with no request number | Approving is a button on the request page, recorded with the user's name and time |
+| Requesters don't know the status | The status is shown, with the name of the person it is waiting for |
+| The CFO learns about spending too late | A monthly dashboard of approved and pending amounts, with CSV export |
+| Approval matrix FIN-POL-007 | The server enforces it: order of stages, a PM only for their own project, nobody approves their own request, and nobody approves two stages of one request |
+| Splitting a need to stay under a limit | Close requests from the same supplier are added up, and the request is raised to the level the total requires |
+| Duplicates | A duplicate warning is shown to the approver |
+| Fahd's leave, Saad's delegation | Dated delegation that ends by itself. During it only Saad approves, recorded "on behalf of Fahd" |
+| Site staff on mobile | Mobile-first pages. Amounts accepted as `٤٥ ألف`, `45k` or `45,000` |
+| Suppliers later | A separate supplier portal: suppliers see only requests they were invited to and reach no internal page |
+| Who did what | An audit log that cannot be edited or deleted, including refused attempts |
+
+### Key findings in the data
+
+- 306 requests, about 8.1M SAR.
+- **2 requests approved without an approval the matrix requires:** PR-2026-0057 (373,500 SAR) and PR-2026-0090 (129,000 SAR).
+- **28 requests look split**, including Nawaf's tiles (3 requests, each under 10,000) and Hamad's cables.
+- **6 duplicate pairs**, each approved twice.
+- **Fahd approved a request during his leave**, after Saad had approved it.
+- **All 387 approval messages in the chat have no request number.**
+- **45 requests never appear in the chat.**
+
+---
+
+## العربية
 
 حل اختبار تقني. الطلب جاء من سارة، مديرة العمليات: طلبات الشراء تُدار اليوم في قروب واتساب وملف إكسل، والفوضى تتزايد.
 
-## ما فهمته من المطلوب
+### التشغيل
 
-المطلوب أن أفهم مشكلة طلبات الشراء من البيانات الحقيقية، وأقرر ماذا أبني، ثم أبنيه وأشرح قراراتي.
+تحتاج **Node.js 22.13 أو أحدث** (`node -v`).
 
-**المشكلة كما وصفتها سارة:**
-- الطلبات تضيع وتتكرر.
-- الاعتماد رسالة «تمام اعتمد» لا يُعرف أي طلب تخص.
-- صاحب الطلب لا يعرف مصير طلبه.
-- المدير المالي يعرف بالمصروفات بعد وقوعها.
+```bash
+cd procurement-system-v2
+npm start
+```
 
-**المطلوب مني:**
-- أن أقرر هل أكمل كود المطوّر السابق أم أبدأ من جديد.
-- أن أقرر ما يدخل في النطاق، والأداة المناسبة.
-- أن أشرح لماذا في كل قرار.
+هذا الأمر الوحيد المطلوب: يثبّت المكتبات، وينشئ البيانات التجريبية في أول تشغيل. ملف `.env` مرفق جاهزًا، وليس فيه أسرار.
 
-**قيود لم تُكتب في الطلب، وأخذتها في الاعتبار:**
+افتح **http://localhost:3000** وادخل:
+
+> **اسم المستخدم:** `test` · **كلمة المرور:** `test`
+>
+> حساب مسؤول نظام يرى كل الطلبات، ولوحة المتابعة، والتفويض، والموردين، وسجل العمليات.
+
+لتجربة كل دور، كل الحسابات التجريبية كلمة مرورها أيضًا **`test`**:
+
+| الحساب | الدور |
+|---|---|
+| `nawaf` | مهندس موقع |
+| `bandar` | مدير مشروع |
+| `fahd` | المدير المالي |
+| `saad` | المالية (المفوَّض عن المدير المالي) |
+| `ceo` | الرئيس التنفيذي |
+| `reem` | المشتريات |
+| `sara` | العمليات |
+| `supplier1` | مورد خارجي |
+
+قائمة الحسابات كاملة، وسيناريوهات التجربة خطوة بخطوة لكل دور، في [`طريقة_التشغيل.md`](procurement-system-v2/طريقة_التشغيل.md). جرّب بعرض الجوال (F12 ثم أيقونة الجوال)، فالنظام مصمم لموظفي المواقع على الجوال.
+
+| الأمر (داخل `procurement-system-v2`) | ماذا يفعل |
+|---|---|
+| `npm test` | 44 اختبارًا آليًا: جدول الصلاحيات، والتفويض، والصلاحيات، والملفات |
+| `npm run analyze` | يعيد تحليل ملف الإكسل والمحادثة |
+| `npm run reset` | أوقف الخادم أولًا. يمسح البيانات التجريبية ويبدأ من جديد |
+
+### ما فهمته من المطلوب
+
+المطلوب أن أفهم مشكلة طلبات الشراء من البيانات الحقيقية، وأقرر ماذا أبني، ثم أبنيه وأشرح كل قرار.
+
+الطلب ترك لي ثلاثة قرارات:
+- إكمال كود المطوّر السابق أو إعادة البناء.
+- النطاق.
+- الأداة.
+
+قيود لم تُكتب في الطلب، ويتعامل معها النظام:
 - موظفو المواقع يستخدمون الجوال فقط.
-- المدير المالي (فهد) في إجازة من 20 إلى 31 أكتوبر، وسعد يفوَّض عنه، وهذا يتكرر.
+- المدير المالي (فهد) في إجازة من 20 إلى 31 أكتوبر، وسعد يفوَّض عنه، وهذا يتكرر كل بضعة أشهر.
 - الإدارة تشك أن هناك من يتحايل على حدود الاعتماد.
 - الموردون سيدخلون النظام لاحقًا.
 - حين لا أستطيع الوصول لسارة، أقرر وأوثّق السبب.
 
-## ما سلّمته
+### ما سلّمته
 
 | المطلوب | أين تجده |
 |---|---|
-| **نظام يعمل** | [`procurement-system-v2/`](procurement-system-v2/) |
-| **دليل التشغيل والتجربة** خطوة بخطوة لكل دور | [`procurement-system-v2/طريقة_التشغيل.md`](procurement-system-v2/طريقة_التشغيل.md) |
-| **تحليل البيانات:** الإكسل والمحادثة، مع سكربت يعيد إنتاجه | [`procurement-system-v2/docs/DATA_ANALYSIS.md`](procurement-system-v2/docs/DATA_ANALYSIS.md) |
-| **قرار الكود السابق:** إعادة بناء، مع الأدلة من الكود | [`docs/old-system-review.md`](docs/old-system-review.md) |
-| **القرارات المتخذة دون الرجوع لسارة** | [`procurement-system-v2/README.md`](procurement-system-v2/README.md#قرارات-اتخذتها-دون-الرجوع-لسارة) |
-| **وثيقة التصميم النهائية** | [`docs/designs/procurement-system.md`](docs/designs/procurement-system.md) |
+| نظام يعمل | [`procurement-system-v2/`](procurement-system-v2/) |
+| دليل التشغيل والتجربة | [`procurement-system-v2/طريقة_التشغيل.md`](procurement-system-v2/طريقة_التشغيل.md) |
+| تحليل الإكسل والمحادثة، مع سكربت يعيد إنتاجه | [`procurement-system-v2/docs/DATA_ANALYSIS.md`](procurement-system-v2/docs/DATA_ANALYSIS.md) |
+| قرار الكود السابق: **إعادة بناء**، مع مكان كل مشكلة في الكود | [`docs/old-system-review.md`](docs/old-system-review.md) |
+| القرارات المتخذة دون الرجوع لسارة | [`procurement-system-v2/README.md`](procurement-system-v2/README.md) |
+| وثيقة التصميم النهائية | [`docs/designs/procurement-system.md`](docs/designs/procurement-system.md) |
 | مسودة التصميم وتقارير مراجعته | [`docs/review/`](docs/review/) |
+| ملفات الاختبار الأصلية | `طلبات_الشراء.xlsx`، `محادثة_القروب.txt`، `جدول_الصلاحيات.pdf`، `النظام_السابق/` |
 
-ملفات الاختبار الأصلية كما استلمتها:
-- [`طلبات_الشراء.xlsx`](طلبات_الشراء.xlsx)
-- [`محادثة_القروب.txt`](محادثة_القروب.txt)
-- [`جدول_الصلاحيات.pdf`](جدول_الصلاحيات.pdf)
-- [`النظام_السابق/`](النظام_السابق/)
-
-## التشغيل
-
-تحتاج **Node.js 22.13 أو أحدث**.
-
-```bash
-cd procurement-system-v2
-npm install
-```
-
-انسخ ملف الإعدادات:
-
-```bash
-cp .env.example .env
-```
-
-في Windows PowerShell: `Copy-Item .env.example .env`.
-
-افتح `.env` واكتب في `DEMO_PASSWORD` كلمة مرور من اختيارك. هذه ستكون كلمة مرور كل الحسابات التجريبية. بعدها:
-
-```bash
-npm run seed
-```
-
-```bash
-npm start
-```
-
-ثم افتح **http://localhost:3000**، وادخل بأي حساب، مثلًا:
-- `nawaf`: مهندس موقع.
-- `bandar`: مدير مشروع.
-- `fahd`: المدير المالي.
-- `ceo`: الرئيس التنفيذي.
-- `reem`: المشتريات.
-- `supplier1`: مورد.
-
-قائمة الحسابات كاملة، وسيناريوهات التجربة، وحل المشاكل الشائعة في [طريقة_التشغيل.md](procurement-system-v2/طريقة_التشغيل.md).
-
-### أوامر أخرى
-
-| الأمر | ماذا يفعل |
-|---|---|
-| `npm test` | 44 اختبارًا آليًا لقواعد الجدول والتفويض والصلاحيات |
-| `npm run analyze` | يحلل `طلبات_الشراء.xlsx` و`محادثة_القروب.txt`، ويكتب التقرير من جديد |
-| `npm run reset` | يعيد البيانات التجريبية لحالتها الأولى (أوقف الخادم أولًا) |
-
-## كيف يحل النظام كل نقطة
+### كيف يحل النظام كل نقطة
 
 | النقطة | الحل |
 |---|---|
@@ -95,36 +182,36 @@ npm start
 | «تمام اعتمد» دون رقم طلب | الاعتماد زر داخل صفحة الطلب، باسم المستخدم ووقته |
 | صاحب الطلب لا يعرف مصيره | حالة الطلب ظاهرة، ومعها اسم من ينتظر قراره |
 | المدير المالي يعرف متأخرًا | لوحة متابعة شهرية لما اعتُمد وما ينتظر، مع تصدير CSV |
-| جدول الصلاحيات FIN-POL-007 | يطبّقه الخادم: الترتيب، ومدير المشروع لمشروعه فقط، ولا أحد يعتمد طلبه، ولا يعتمد شخص مرحلتين |
+| جدول الصلاحيات FIN-POL-007 | يطبّقه الخادم: ترتيب المراحل، ومدير المشروع لمشروعه فقط، ولا أحد يعتمد طلبه، ولا يعتمد شخص مرحلتين من الطلب نفسه |
 | تقسيم الطلب للتحايل على الحد | الطلبات المتقاربة من المورد نفسه تُجمع، ويُرفع مستوى اعتماد الطلب حسب المجموع |
 | الطلبات المكررة | تنبيه تكرار يظهر للمعتمِد |
-| إجازة فهد وتفويض سعد | تفويض له بداية ونهاية، ينتهي تلقائيًا، وخلاله يعتمد سعد وحده، ويُسجَّل «بالنيابة عن فهد» |
-| موظفو الموقع على الجوال | كل الصفحات مصممة للجوال أولًا، والمبالغ تُكتب بأي صيغة: `٤٥ ألف` أو `45k` أو `45,000` |
-| الموردون لاحقًا | بوابة مورد منفصلة: يرى الطلب الذي دُعي إليه فقط، ويرفع عرض سعر، ولا يصل لأي صفحة داخلية |
+| إجازة فهد وتفويض سعد | تفويض له بداية ونهاية، وينتهي تلقائيًا. خلاله يعتمد سعد وحده، ويُسجَّل «بالنيابة عن فهد» |
+| موظفو الموقع على الجوال | صفحات مصممة للجوال أولًا، والمبالغ تُقبل بأي صيغة: `٤٥ ألف` أو `45k` أو `45,000` |
+| الموردون لاحقًا | بوابة مورد منفصلة: يرى المورد الطلبات التي دُعي إليها فقط، ولا يصل لأي صفحة داخلية |
 | من فعل ماذا؟ | سجل عمليات لا يُعدَّل ولا يُحذف، ومعه المحاولات المرفوضة |
 
-## أهم ما في البيانات
+### أهم ما في البيانات
 
 - 306 طلبات بقيمة 8.1 مليون ريال تقريبًا.
 - **طلبان معتمدان ينقصهما اعتماد يشترطه الجدول:** PR-2026-0057 بـ 373,500 ريال، وPR-2026-0090 بـ 129,000 ريال.
-- **28 طلبًا تبدو مجزّأة**، منها بلاط نواف (3 طلبات، كلها تحت 10,000) وكيابل حمد.
-- **6 أزواج مكررة** اعتُمدت مرتين.
+- **28 طلبًا تبدو مجزّأة**، منها بلاط نواف (3 طلبات، كل منها تحت 10,000) وكيابل حمد.
+- **6 أزواج مكررة**، اعتُمد كل منها مرتين.
 - **فهد اعتمد طلبًا خلال إجازته**، بعد أن اعتمده سعد.
-- **كل رسائل الاعتماد في المحادثة (387) بلا رقم طلب.**
-- **45 طلبًا لا أثر لرقمها في المحادثة.**
+- **كل رسائل الاعتماد في المحادثة (387 رسالة) بلا رقم طلب.**
+- **45 طلبًا لا يظهر رقمها في المحادثة أصلًا.**
 
-التفاصيل في [DATA_ANALYSIS.md](procurement-system-v2/docs/DATA_ANALYSIS.md).
+---
 
-## هيكل المجلد
+## Folder layout / هيكل المجلد
 
 ```text
-README.md                    هذا الملف
-procurement-system-v2/       النظام الجديد (الكود، والاختبارات، ودليل التشغيل، والتحليل)
-docs/old-system-review.md    تقييم كود المطوّر السابق
-docs/designs/                وثيقة التصميم النهائية
-docs/review/                 مسودة التصميم وتقارير مراجعتها
-النظام_السابق/                كود المطوّر السابق، كما استلمته
-طلبات_الشراء.xlsx             ملفات الاختبار الأصلية
+README.md                    this file / هذا الملف
+procurement-system-v2/       the new system: code, tests, run guide, data analysis
+docs/old-system-review.md    previous code review / تقييم الكود السابق
+docs/designs/                final design / التصميم النهائي
+docs/review/                 design draft and reviews / المسودة والمراجعات
+النظام_السابق/                previous developer's code, as received / الكود السابق كما استُلم
+طلبات_الشراء.xlsx             original assessment files / ملفات الاختبار الأصلية
 محادثة_القروب.txt
 جدول_الصلاحيات.pdf
 ```

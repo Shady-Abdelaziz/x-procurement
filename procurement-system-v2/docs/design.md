@@ -300,8 +300,8 @@ All files are under `procurement-system-v2/` in the assessment folder. `النظ
 *   `server.js` exports `createApp({ db, uploadDir, appOrigin, cookieSecure })` and only opens the real database and listens when run directly. `scripts/seed.js` exports `seed(db, { password, today })`.
 *   `tx(db, fn)` runs `BEGIN IMMEDIATE`/`COMMIT`; `fn` must be synchronous. Files are written before the transaction and deleted if it fails. `PRAGMA busy_timeout = 5000`.
 *   Request numbers: `counters` row `request_no:<Riyadh year>`, incremented inside the insert transaction with `RETURNING`.
-*   Config: every entry point loads `.env` from the package folder if present; `DB_PATH` and `UPLOAD_DIR` resolve against the package folder. Defaults: `PORT=3000`, `HOST=127.0.0.1`, `APP_ORIGIN=http://localhost:3000`.
-*   Demo accounts share `DEMO_PASSWORD` (seed refuses to run when it is empty or `NODE_ENV=production`).
+*   Config: every entry point loads `.env` from the package folder if present; `DB_PATH` and `UPLOAD_DIR` resolve against the package folder. Defaults: `PORT=3000`, `HOST=127.0.0.1`, `APP_ORIGIN=http://localhost:3000,http://127.0.0.1:3000` (comma-separated list). The committed `.env` holds these defaults and no secrets.
+*   Demo accounts (including `test`, an admin for whoever tries the demo) share one password: `DEMO_PASSWORD`, `test` by default. `npm start` seeds an empty database on first start (not when `NODE_ENV=production`) and prints the password.
 
 ### Seed data
 
@@ -311,7 +311,7 @@ Users: `hani`, `bandar`, `khalid` (pm); `mansour`, `hamad` (Burj Al-Yasmin), `hi
 
 | File | Purpose |
 |---|---|
-| `package.json`, `package-lock.json`, `.env.example`, `.gitignore` | Config; `.env`, `data/*.db*`, `uploads/*` ignored |
+| `package.json`, `package-lock.json`, `.env`, `.gitignore` | Config (`.env` has no secrets); `data/*`, `uploads/*` ignored |
 | `server.js` | `createApp`, middleware order, routes, error handling, start |
 | `db/schema.sql` | Full DDL with `CHECK` constraints, indexes, append-only triggers |
 | `db/index.js` | `openDb(path)`, `tx(db, fn)` |

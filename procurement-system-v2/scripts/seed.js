@@ -1,7 +1,7 @@
 'use strict';
 // Demo data: the real people and suppliers found in the Excel file and chat,
 // plus a few requests dated around today so the inbox, flags and dashboard
-// have something to show. Run: npm run seed (needs DEMO_PASSWORD in .env).
+// have something to show. `npm start` runs it on first start; `npm run reset` starts over.
 
 const fs = require('fs');
 const path = require('path');
@@ -28,6 +28,7 @@ const USERS = [
   ['reem', 'ريم', 'procurement', null],
   ['sara', 'سارة', 'ops', null],
   ['admin', 'مسؤول النظام', 'admin', null],
+  ['test', 'حساب التجربة', 'admin', null], // for whoever tries the demo: test / test
 ];
 
 // The 16 suppliers in the data, one spelling each (Excel had 19 spellings).
@@ -100,24 +101,46 @@ function seed(db, { password, uploadDir, now = new Date() }) {
   return { skipped: false };
 }
 
+// Demo accounts share one password: DEMO_PASSWORD if set, otherwise "test".
+// It is also kept next to the database (data/, not in git).
+const DEFAULT_DEMO_PASSWORD = 'test';
+const passwordFile = (dbPath) => path.join(path.dirname(dbPath), 'demo-password.txt');
+
+function readDemoPassword(dbPath) {
+  try { return fs.readFileSync(passwordFile(dbPath), 'utf8').trim(); } catch { return null; }
+}
+
+/** Seed the demo data when the database has no users. Returns the password, or null when nothing was seeded. */
+function seedIfEmpty(db, { dbPath, uploadDir }) {
+  if (db.prepare('SELECT COUNT(*) AS n FROM users').get().n) return null;
+  const password = process.env.DEMO_PASSWORD || DEFAULT_DEMO_PASSWORD;
+  fs.mkdirSync(uploadDir, { recursive: true });
+  seed(db, { password, uploadDir });
+  fs.writeFileSync(passwordFile(dbPath), `${password}\n`);
+  return password;
+}
+
+function printPassword(password, dbPath) {
+  console.log(`\n  Demo accounts password / كلمة مرور الحسابات التجريبية:  ${password}`);
+  console.log(`  (saved in ${path.relative(process.cwd(), passwordFile(dbPath))})\n`);
+}
+
 if (require.main === module) {
   const root = path.join(__dirname, '..');
-  try { process.loadEnvFile(path.join(root, '.env')); } catch { /* no .env */ }
+  try { process.loadEnvFile(path.join(root, '.env')); } catch { /* optional */ }
   if (process.env.NODE_ENV === 'production') { console.error('Refusing to seed demo data in production.'); process.exit(1); }
-  const password = process.env.DEMO_PASSWORD;
-  if (!password || password === 'change-me') { console.error('Set DEMO_PASSWORD in .env (copy .env.example) before seeding.'); process.exit(1); }
   const { openDb } = require('../db');
   const dbPath = path.resolve(root, process.env.DB_PATH || 'data/app.db');
   const uploadDir = path.resolve(root, process.env.UPLOAD_DIR || 'uploads');
   if (process.argv.includes('--reset')) {
     // Demo only: wipe the database and uploaded files, then seed again. Stop the server first.
-    for (const f of [dbPath, `${dbPath}-wal`, `${dbPath}-shm`]) fs.rmSync(f, { force: true });
+    for (const f of [dbPath, `${dbPath}-wal`, `${dbPath}-shm`, passwordFile(dbPath)]) fs.rmSync(f, { force: true });
     fs.rmSync(uploadDir, { recursive: true, force: true });
-    console.log('Removed the old demo database and uploads.');
+    console.log('Removed the old demo data.');
   }
-  fs.mkdirSync(uploadDir, { recursive: true });
-  const result = seed(openDb(dbPath), { password, uploadDir });
-  console.log(result.skipped ? 'Database already has users; nothing seeded.' : `Seeded demo data into ${dbPath}`);
+  const password = seedIfEmpty(openDb(dbPath), { dbPath, uploadDir });
+  if (password) printPassword(password, dbPath);
+  else console.log('Demo data already exists. To start over: npm run reset');
 }
 
-module.exports = { seed, USERS, SUPPLIERS };
+module.exports = { seed, seedIfEmpty, readDemoPassword, printPassword, USERS, SUPPLIERS };
