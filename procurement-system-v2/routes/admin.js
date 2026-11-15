@@ -181,10 +181,13 @@ module.exports = function adminRoutes({ db }) {
   // ---------- audit ----------
   router.get('/audit', requireRole('cfo', 'ceo', 'ops', 'admin'), (req, res) => {
     const q = String(req.query.q || '').trim().slice(0, 30);
+    // Routine sign-ins and sign-outs are hidden unless asked for; failed ones always show.
+    const all = req.query.all === '1';
     const rows = db.prepare(`SELECT a.*, u.name AS user_name, r.request_no FROM audit_log a
       LEFT JOIN users u ON u.id = a.user_id LEFT JOIN requests r ON r.id = a.request_id
-      WHERE (? = '' OR r.request_no LIKE '%' || ? || '%') ORDER BY a.id DESC LIMIT 300`).all(q, q);
-    res.page('السجل', pages.auditPage({ rows, q }));
+      WHERE (? = '' OR r.request_no LIKE '%' || ? || '%') AND (? OR a.action NOT IN ('login', 'logout'))
+      ORDER BY a.created_at DESC, a.id DESC LIMIT 300`).all(q, q, all ? 1 : 0);
+    res.page('السجل', pages.auditPage({ rows, q, all }));
   });
 
   return router;

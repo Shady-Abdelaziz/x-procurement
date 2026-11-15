@@ -34,7 +34,8 @@ function createApp({ db, uploadDir, appOrigin, cookieSecure = false }) {
         }
       }
       const flash = typeof req.query.ok === 'string' ? req.query.ok : null;
-      res.type('html').send(String(layout({ title, user: req.user, delegation, flash, body })));
+      const inboxCount = req.user && req.user.role !== 'supplier' ? require('./lib/requests').inboxFor(db, req.user).length : 0;
+      res.type('html').send(String(layout({ title, user: req.user, delegation, flash, body, path: req.path, inboxCount })));
       return res;
     };
     next();

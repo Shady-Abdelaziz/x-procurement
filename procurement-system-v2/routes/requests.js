@@ -17,16 +17,40 @@ module.exports = function requestRoutes({ db, uploadDir }) {
     suppliers: db.prepare('SELECT * FROM suppliers ORDER BY name').all(),
   });
 
-  const waitingMap = (list) => new Map(list.map((r) => [r.id, svc.waitingFor(db, r)]));
+  // Table rows: the request, who it waits for, where each stage stands, and its flags.
+  const tableRows = (list) => {
+    const flagTypes = new Map(db.prepare('SELECT request_id, group_concat(DISTINCT type) AS types FROM flags GROUP BY request_id').all()
+      .map((f) => [f.request_id, f.types.split(',')]));
+    return list.map((r) => {
+      const approvals = svc.approvalsFor(db, r.id);
+      const next = r.status === 'pending' ? rules.nextStage(r.required_stages, approvals) : null;
+      return {
+        ...r,
+        waiting: svc.waitingFor(db, r),
+        flags: flagTypes.get(r.id) || [],
+        stages: r.required_stages.map((s) => {
+          const a = approvals.find((x) => x.stage === s);
+          return { stage: s, state: a ? a.decision : s === next ? 'waiting' : 'todo' };
+        }),
+      };
+    });
+  };
+
+  const STATUSES = ['pending', 'approved', 'returned', 'rejected', 'cancelled'];
 
   router.get('/', (req, res) => {
-    const requests = svc.listFor(db, req.user);
-    res.page('طلباتي', pages.home({ user: req.user, requests, waiting: waitingMap(requests), inboxCount: svc.inboxFor(db, req.user).length }));
+    const all = svc.listFor(db, req.user);
+    const status = STATUSES.includes(req.query.status) ? req.query.status : '';
+    const q = String(req.query.q || '').trim().slice(0, 60);
+    const needle = q.toLowerCase();
+    const shown = all.filter((r) => (!status || r.status === status)
+      && (!needle || [r.request_no, r.item, r.supplier_name, r.requester_name, r.project_name].some((v) => String(v).toLowerCase().includes(needle))));
+    const counts = Object.fromEntries(STATUSES.map((s) => [s, all.filter((r) => r.status === s).length]));
+    res.page('طلباتي', pages.home({ user: req.user, rows: tableRows(shown), total: all.length, counts, status, q }));
   });
 
   router.get('/inbox', (req, res) => {
-    const requests = svc.inboxFor(db, req.user);
-    res.page('بانتظاري', pages.inbox({ requests, waiting: waitingMap(requests) }));
+    res.page('بانتظاري', pages.inbox({ rows: tableRows(svc.inboxFor(db, req.user)) }));
   });
 
   router.get('/requests/new', requireRole('employee', 'pm'), (req, res) => {
