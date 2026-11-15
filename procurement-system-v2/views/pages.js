@@ -463,10 +463,10 @@ ${tableCard({ title: q ? `نتائج ${q}` : 'آخر العمليات', count: r
 <tbody>${body}</tbody></table>` : empty('لا توجد عمليات تطابق البحث.'))}`;
 }
 
-function errorPage({ status, message }) {
+function errorPage({ status, message, home = '/' }) {
   return html`<section class="panel narrow error-page">
 <h1>${status === 404 ? 'غير موجود' : status === 403 ? 'غير مسموح' : 'تعذّر إتمام الطلب'}</h1>
-<p>${message}</p><p><a class="btn" href="/">العودة للرئيسية</a></p></section>`;
+<p>${message}</p><p><a class="btn" href="${home}">العودة للرئيسية</a></p></section>`;
 }
 
 module.exports = { login, home, inbox, newRequest, requestDetail, dashboard, delegations, suppliers, supplierHome, supplierRequest, auditPage, errorPage };

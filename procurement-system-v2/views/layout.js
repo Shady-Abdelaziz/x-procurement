@@ -95,7 +95,7 @@ function layout({ title, user, delegation, flash, error, body, path = '/', inbox
 <body>
 <header class="top">
   <div class="top-bar">
-    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">إ</span><span>طلبات الشراء <small>شركة إكس للتطوير العقاري</small></span></a>
+    <a class="brand" href="${user && user.role === 'supplier' ? '/supplier' : '/'}"><span class="brand-mark" aria-hidden="true">إ</span><span>طلبات الشراء <small>شركة إكس للتطوير العقاري</small></span></a>
     ${user ? html`<form method="post" action="/logout" class="who">
         <span class="who-name">${user.name}<small>${ROLE[user.role]}</small></span>
         <button class="btn ghost small">خروج</button>

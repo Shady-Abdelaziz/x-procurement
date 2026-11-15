@@ -175,6 +175,14 @@ table.requests thead th { padding-inline: 12px; }
 .av-3 { background: #f2e0ec; color: #7b2d63; }
 .av-4 { background: #e4e2f4; color: #46409a; }
 .av-5 { background: #f8e2dc; color: #9a3a22; }
+@media (prefers-color-scheme: dark) {
+  .av-0 { background: #16302a; color: #74cf9d; }
+  .av-1 { background: #172739; color: #93bde6; }
+  .av-2 { background: #33270f; color: #eec46e; }
+  .av-3 { background: #36192d; color: #e5a3cf; }
+  .av-4 { background: #232041; color: #b3adf0; }
+  .av-5 { background: #3a1e17; color: #f0a890; }
+}
 
 /* date: "منذ 3 أيام" over the exact date */
 .when { display: grid; line-height: 1.35; white-space: nowrap; }

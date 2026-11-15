@@ -57,7 +57,7 @@ function createApp({ db, uploadDir, appOrigin, cookieSecure = false }) {
     const status = err instanceof HttpError ? err.status : err.type === 'entity.too.large' ? 413 : 500;
     if (status >= 500) console.error('[error]', req.method, req.originalUrl, err);
     const message = status < 500 ? err.message || 'طلب غير صالح' : 'حدث خطأ غير متوقع. حاول مرة أخرى.';
-    if (typeof res.page === 'function') return res.status(status).page('خطأ', pages.errorPage({ status, message }));
+    if (typeof res.page === 'function') return res.status(status).page('خطأ', pages.errorPage({ status, message, home: req.user && req.user.role === 'supplier' ? '/supplier' : '/' }));
     res.status(status).send(message);
   });
 

@@ -42,7 +42,7 @@ The full account list and step-by-step test scenarios for every role are in [`ط
 
 | Command (inside `procurement-system-v2`) | What it does |
 |---|---|
-| `npm test` | 44 automated tests: approval matrix, delegation, access control, files |
+| `npm test` | 81 automated tests: approval matrix, delegation, splits and duplicates, every account and page, files, sessions, bad input |
 | `npm run analyze` | Re-runs the data analysis on the Excel sheet and the chat |
 | `npm run reset` | Stop the server first. Wipes the demo data and starts over |
 
@@ -141,7 +141,7 @@ npm start
 
 | الأمر (داخل `procurement-system-v2`) | ماذا يفعل |
 |---|---|
-| `npm test` | 44 اختبارًا آليًا: جدول الصلاحيات، والتفويض، والصلاحيات، والملفات |
+| `npm test` | 81 اختبارًا آليًا: جدول الصلاحيات، والتفويض، والتجزئة والتكرار، وكل حساب وكل صفحة، والملفات، والجلسات، والمدخلات الخاطئة |
 | `npm run analyze` | يعيد تحليل ملف الإكسل والمحادثة |
 | `npm run reset` | أوقف الخادم أولًا. يمسح البيانات التجريبية ويبدأ من جديد |
 
