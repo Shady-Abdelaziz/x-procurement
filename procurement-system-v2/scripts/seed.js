@@ -25,6 +25,7 @@ const USERS = [
   ['fahd', 'أ. فهد', 'cfo', null],
   ['saad', 'سعد', 'finance', null],
   ['ceo', 'أبو معن', 'ceo', null],
+  ['deputy', 'نائب الرئيس التنفيذي', 'deputy_ceo', null], // added 2026-11-16 for the 300,000+ level; real name not given yet
   ['reem', 'ريم', 'procurement', null],
   ['sara', 'سارة', 'ops', null],
   ['admin', 'مسؤول النظام', 'admin', null],
@@ -74,11 +75,24 @@ function seed(db, { password, uploadDir, now = new Date() }) {
   decide(db, { user: user('bandar'), requestId: r2, decision: 'approved' });
   decide(db, { user: user('fahd'), requestId: r2, decision: 'approved' });
 
-  // Nawaf's tiles, one per floor, same supplier, same day: the third is raised to CFO.
+  // Nawaf's tiles, one per floor (from the Excel sheet). Under 10,000 each they were split to
+  // avoid the CFO; since the 7,500 limit each one needs the CFO on its own.
   const tiles = supplierId('معرض سي 27 للسيراميك');
   make('nawaf', ago(1, 5), { supplier_id: tiles, item: 'بلاط بورسلان 60×60 - الدور الأول', quantity: '210', unit: 'م²', amount: '9465.71' });
   make('nawaf', ago(1, 4), { supplier_id: tiles, item: 'بلاط بورسلان 60×60 - الدور الثاني', quantity: '210', unit: 'م²', amount: '9490' });
   make('nawaf', ago(1, 3), { supplier_id: tiles, item: 'بلاط بورسلان 60×60 - الدور الثالث', quantity: '208', unit: 'م²', amount: '9400' });
+
+  // Plumbing pipes, one order per floor, same supplier, same day: together past 7,500,
+  // so the third is raised to CFO level.
+  const pipes = supplierId('مؤسسة إتش 93 للسباكة');
+  make('mazen', ago(0, 6), { supplier_id: pipes, item: 'مواسير PPR - الدور الأول', quantity: '40', unit: 'حبة', amount: '3100' });
+  make('mazen', ago(0, 5), { supplier_id: pipes, item: 'مواسير PPR - الدور الثاني', quantity: '38', unit: 'حبة', amount: '2950' });
+  make('mazen', ago(0, 4), { supplier_id: pipes, item: 'مواسير PPR - الدور الثالث', quantity: '36', unit: 'حبة', amount: '2800' });
+
+  // 300,000 and above: PM and CFO done, waiting for the CEO and the deputy CEO together.
+  const concrete = make('fares', ago(2), { supplier_id: supplierId('شركة إن 52 للخرسانة الجاهزة'), item: 'خرسانة جاهزة C40 للأساسات', quantity: '1250', unit: 'م³', amount: '320,000' });
+  decide(db, { user: user('khalid'), requestId: concrete, decision: 'approved' });
+  decide(db, { user: user('fahd'), requestId: concrete, decision: 'approved' });
 
   // Likely duplicate: same requester, supplier and amount, item spelled differently.
   const hvac = supplierId('شركة إي 85 للتكييف');

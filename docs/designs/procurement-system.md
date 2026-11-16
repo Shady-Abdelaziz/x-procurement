@@ -20,7 +20,11 @@ This is a job-interview assessment. The brief comes from **Sara (Operations Mana
 
 Inputs, in the assessment folder: `طلبات_الشراء.xlsx` (purchase requests, Aug-Oct 2026), `محادثة_القروب.txt` (WhatsApp group export), `جدول_الصلاحيات.pdf` (approval matrix FIN-POL-007), and `النظام_السابق/` (the previous code).
 
-**FIN-POL-007 (the matrix)**: under 10,000 SAR the project manager (PM) approves; 10,000 to under 50,000 adds the CFO; 50,000 and above adds the CEO. Its rules:
+**FIN-POL-007 (the matrix)**: under 10,000 SAR the project manager (PM) approves; 10,000 to under 50,000 adds the CFO; 50,000 and above adds the CEO.
+
+**Amended 2026-11-16 (Sara):** the first limit is 7,500 instead of 10,000, and from 300,000 the CEO and the deputy CEO approve together (both, in either order, after the PM and the CFO). Requests keep the stages saved when they were filed; the Excel analysis is judged by the policy of each request's date. Decisions: [change-2026-11-16.md](../change-2026-11-16.md).
+
+Its rules:
 
 1.  The limit applies to the total of one need; splitting a need into several requests is forbidden.
 2.  Nobody approves a request they submitted.

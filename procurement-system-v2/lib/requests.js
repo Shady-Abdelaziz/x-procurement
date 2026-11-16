@@ -12,7 +12,7 @@ const { activeDelegation } = require('./delegation');
 const { saveUpload, removeUpload } = require('./files');
 const { HttpError } = require('./html');
 
-const SEE_ALL = ['cfo', 'ceo', 'finance', 'procurement', 'ops', 'admin'];
+const SEE_ALL = ['cfo', 'ceo', 'deputy_ceo', 'finance', 'procurement', 'ops', 'admin'];
 
 function audit(db, { userId = null, action, requestId = null, details = {}, ip = '', at = nowIso() }) {
   db.prepare('INSERT INTO audit_log (user_id, action, request_id, details, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)')
@@ -85,17 +85,17 @@ function inboxFor(db, user) {
 /** Who a pending request is waiting for, as text. */
 function waitingFor(db, request) {
   if (request.status !== 'pending') return null;
-  const stage = rules.nextStage(request.required_stages, approvalsFor(db, request.id));
-  if (!stage) return null;
-  if (stage === 'pm') return `${request.pm_name || ''} (${rules.STAGE_LABEL.pm})`;
-  if (stage === 'cfo') {
-    const d = currentDelegation(db);
-    const cfo = db.prepare("SELECT name FROM users WHERE role = 'cfo' AND active = 1").get();
-    if (d) return `${db.prepare('SELECT name FROM users WHERE id = ?').get(d.to_user_id).name} (بالنيابة عن ${rules.STAGE_LABEL.cfo})`;
-    return `${cfo ? cfo.name : ''} (${rules.STAGE_LABEL.cfo})`;
-  }
-  const ceo = db.prepare("SELECT name FROM users WHERE role = 'ceo' AND active = 1").get();
-  return `${ceo ? ceo.name : ''} (${rules.STAGE_LABEL.ceo})`;
+  const open = rules.openStages(request.required_stages, approvalsFor(db, request.id));
+  if (!open.length) return null;
+  const holder = (role) => (db.prepare('SELECT name FROM users WHERE role = ? AND active = 1').get(role) || {}).name || '';
+  return open.map((stage) => {
+    if (stage === 'pm') return `${request.pm_name || ''} (${rules.STAGE_LABEL.pm})`;
+    if (stage === 'cfo') {
+      const d = currentDelegation(db);
+      if (d) return `${db.prepare('SELECT name FROM users WHERE id = ?').get(d.to_user_id).name} (بالنيابة عن ${rules.STAGE_LABEL.cfo})`;
+    }
+    return `${holder(stage)} (${rules.STAGE_LABEL[stage]})`;
+  }).join(' و');
 }
 
 function nextRequestNo(db, year) {
@@ -211,8 +211,8 @@ function decide(db, { user, requestId, decision, comment = '', ip = '' }) {
 
     let status = 'pending';
     if (decision === 'approved') {
-      const next = rules.nextStage(request.required_stages, [...approvals, { stage: check.stage, decision }]);
-      if (!next) status = 'approved';
+      const open = rules.openStages(request.required_stages, [...approvals, { stage: check.stage, decision }]);
+      if (!open.length) status = 'approved';
     } else {
       status = NEW_STATUS[decision];
     }

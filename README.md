@@ -34,6 +34,7 @@ To try each role, every demo account also uses the password **`test`**:
 | `fahd` | CFO |
 | `saad` | Finance (CFO's delegate) |
 | `ceo` | CEO |
+| `deputy` | Deputy CEO (from 300,000, with the CEO) |
 | `reem` | Procurement |
 | `sara` | Operations |
 | `supplier1` | External supplier |
@@ -42,9 +43,20 @@ The full account list and step-by-step test scenarios for every role are in [`ط
 
 | Command (inside `procurement-system-v2`) | What it does |
 |---|---|
-| `npm test` | 81 automated tests: approval matrix, delegation, splits and duplicates, every account and page, files, sessions, bad input |
+| `npm test` | 91 automated tests: approval matrix (old and new), delegation, splits and duplicates, every account and page, projects and users, migration, files, sessions, bad input |
 | `npm run analyze` | Re-runs the data analysis on the Excel sheet and the chat |
 | `npm run reset` | Stop the server first. Wipes the demo data and starts over |
+
+### Change of 16 November 2026
+
+Sara: the first limit is now **7,500** instead of 10,000; from **300,000** the **CEO and the deputy CEO together** must approve; and a **fourth project** started this week.
+
+- New matrix: under 7,500 the PM; from 7,500 + CFO; from 50,000 + CEO; from 300,000 + CEO **and** deputy CEO, both required, in either order.
+- Requests filed before the change keep their saved path. The Excel analysis is still judged by the rules in force on each request's date, so its findings did not change.
+- New `deputy` account (deputy CEO). New **Projects** and **Users** pages let the admin add the fourth project, its PM and its engineers without touching code (its name and PM were not given).
+- Existing databases are upgraded on start without losing a row. 10 new tests, 91 in total.
+
+Decisions and open questions: [`docs/change-2026-11-16.md`](docs/change-2026-11-16.md).
 
 ### What I understood was asked
 
@@ -71,6 +83,7 @@ Constraints that were not in the written brief, and that the system handles:
 | Data analysis of the Excel sheet and the chat, reproducible with a script | [`procurement-system-v2/docs/DATA_ANALYSIS.md`](procurement-system-v2/docs/DATA_ANALYSIS.md) |
 | Previous code review: **rebuild**, with file:line evidence | [`docs/old-system-review.md`](docs/old-system-review.md) |
 | Decisions made without Sara | [`procurement-system-v2/README.md`](procurement-system-v2/README.md) |
+| The 16 November change: what changed and why | [`docs/change-2026-11-16.md`](docs/change-2026-11-16.md) |
 | Final design document | [`docs/designs/procurement-system.md`](docs/designs/procurement-system.md) |
 | Design draft and review reports | [`docs/review/`](docs/review/) |
 | Original assessment files | `طلبات_الشراء.xlsx`, `محادثة_القروب.txt`, `جدول_الصلاحيات.pdf`, `النظام_السابق/` |
@@ -83,7 +96,7 @@ Constraints that were not in the written brief, and that the system handles:
 | "OK approved" with no request number | Approving is a button on the request page, recorded with the user's name and time |
 | Requesters don't know the status | The status is shown, with the name of the person it is waiting for |
 | The CFO learns about spending too late | A monthly dashboard of approved and pending amounts, with CSV export |
-| Approval matrix FIN-POL-007 | The server enforces it: order of stages, a PM only for their own project, nobody approves their own request, and nobody approves two stages of one request |
+| Approval matrix FIN-POL-007 (as changed on 16 November) | The server enforces it: order of stages, a PM only for their own project, nobody approves their own request, and nobody approves two stages of one request |
 | Splitting a need to stay under a limit | Close requests from the same supplier are added up, and the request is raised to the level the total requires |
 | Duplicates | A duplicate warning is shown to the approver |
 | Fahd's leave, Saad's delegation | Dated delegation that ends by itself. During it only Saad approves, recorded "on behalf of Fahd" |
@@ -95,7 +108,7 @@ Constraints that were not in the written brief, and that the system handles:
 
 - 306 requests, about 8.1M SAR.
 - **2 requests approved without an approval the matrix requires:** PR-2026-0057 (373,500 SAR) and PR-2026-0090 (129,000 SAR).
-- **28 requests look split**, including Nawaf's tiles (3 requests, each under 10,000) and Hamad's cables.
+- **28 requests look split**, including Nawaf's tiles (3 requests, each under the 10,000 limit of the time) and Hamad's cables.
 - **6 duplicate pairs**, each approved twice.
 - **Fahd approved a request during his leave**, after Saad had approved it.
 - **All 387 approval messages in the chat have no request number.**
@@ -133,6 +146,7 @@ npm start
 | `fahd` | المدير المالي |
 | `saad` | المالية (المفوَّض عن المدير المالي) |
 | `ceo` | الرئيس التنفيذي |
+| `deputy` | نائب الرئيس التنفيذي (من 300,000 مع الرئيس التنفيذي) |
 | `reem` | المشتريات |
 | `sara` | العمليات |
 | `supplier1` | مورد خارجي |
@@ -141,9 +155,20 @@ npm start
 
 | الأمر (داخل `procurement-system-v2`) | ماذا يفعل |
 |---|---|
-| `npm test` | 81 اختبارًا آليًا: جدول الصلاحيات، والتفويض، والتجزئة والتكرار، وكل حساب وكل صفحة، والملفات، والجلسات، والمدخلات الخاطئة |
+| `npm test` | 91 اختبارًا آليًا: جدول الصلاحيات (القديم والجديد)، والتفويض، والتجزئة والتكرار، وكل حساب وكل صفحة، والمشاريع والمستخدمون، وترقية قاعدة البيانات، والملفات، والجلسات، والمدخلات الخاطئة |
 | `npm run analyze` | يعيد تحليل ملف الإكسل والمحادثة |
 | `npm run reset` | أوقف الخادم أولًا. يمسح البيانات التجريبية ويبدأ من جديد |
+
+### تعديل 16 نوفمبر 2026
+
+سارة: الحد الأول صار **7,500** بدل 10,000، ومن **300,000** فأكثر يلزم اعتماد **الرئيس التنفيذي ونائبه معًا**، وبدأ **مشروع رابع** هذا الأسبوع.
+
+- الجدول الجديد: أقل من 7,500 مدير المشروع. من 7,500 يُضاف المدير المالي. من 50,000 يُضاف الرئيس التنفيذي. من 300,000 الرئيس التنفيذي **ونائبه**، الاثنان لازمان وبأي ترتيب.
+- الطلبات المرفوعة قبل التعديل تبقى على مسارها المحفوظ. وتحليل الإكسل يبقى بالجدول الساري في تاريخ كل طلب، فنتائجه لم تتغير.
+- حساب جديد `deputy` (نائب الرئيس التنفيذي). وصفحتا **المشاريع** و**المستخدمون** ليضيف المسؤول المشروع الرابع ومديره ومهندسيه دون تعديل الشيفرة (لم يصلني اسمه ولا اسم مديره).
+- قاعدة البيانات الموجودة تُرقّى تلقائيًا عند التشغيل دون فقد أي صف. 10 اختبارات جديدة، والمجموع 91.
+
+القرارات والأسئلة المفتوحة: [`docs/change-2026-11-16.md`](docs/change-2026-11-16.md).
 
 ### ما فهمته من المطلوب
 
@@ -170,6 +195,7 @@ npm start
 | تحليل الإكسل والمحادثة، مع سكربت يعيد إنتاجه | [`procurement-system-v2/docs/DATA_ANALYSIS.md`](procurement-system-v2/docs/DATA_ANALYSIS.md) |
 | قرار الكود السابق: **إعادة بناء**، مع مكان كل مشكلة في الكود | [`docs/old-system-review.md`](docs/old-system-review.md) |
 | القرارات المتخذة دون الرجوع لسارة | [`procurement-system-v2/README.md`](procurement-system-v2/README.md) |
+| تعديل 16 نوفمبر: ما تغيّر ولماذا | [`docs/change-2026-11-16.md`](docs/change-2026-11-16.md) |
 | وثيقة التصميم النهائية | [`docs/designs/procurement-system.md`](docs/designs/procurement-system.md) |
 | مسودة التصميم وتقارير مراجعته | [`docs/review/`](docs/review/) |
 | ملفات الاختبار الأصلية | `طلبات_الشراء.xlsx`، `محادثة_القروب.txt`، `جدول_الصلاحيات.pdf`، `النظام_السابق/` |
@@ -182,7 +208,7 @@ npm start
 | «تمام اعتمد» دون رقم طلب | الاعتماد زر داخل صفحة الطلب، باسم المستخدم ووقته |
 | صاحب الطلب لا يعرف مصيره | حالة الطلب ظاهرة، ومعها اسم من ينتظر قراره |
 | المدير المالي يعرف متأخرًا | لوحة متابعة شهرية لما اعتُمد وما ينتظر، مع تصدير CSV |
-| جدول الصلاحيات FIN-POL-007 | يطبّقه الخادم: ترتيب المراحل، ومدير المشروع لمشروعه فقط، ولا أحد يعتمد طلبه، ولا يعتمد شخص مرحلتين من الطلب نفسه |
+| جدول الصلاحيات FIN-POL-007 (بتعديل 16 نوفمبر) | يطبّقه الخادم: ترتيب المراحل، ومدير المشروع لمشروعه فقط، ولا أحد يعتمد طلبه، ولا يعتمد شخص مرحلتين من الطلب نفسه |
 | تقسيم الطلب للتحايل على الحد | الطلبات المتقاربة من المورد نفسه تُجمع، ويُرفع مستوى اعتماد الطلب حسب المجموع |
 | الطلبات المكررة | تنبيه تكرار يظهر للمعتمِد |
 | إجازة فهد وتفويض سعد | تفويض له بداية ونهاية، وينتهي تلقائيًا. خلاله يعتمد سعد وحده، ويُسجَّل «بالنيابة عن فهد» |
@@ -194,7 +220,7 @@ npm start
 
 - 306 طلبات بقيمة 8.1 مليون ريال تقريبًا.
 - **طلبان معتمدان ينقصهما اعتماد يشترطه الجدول:** PR-2026-0057 بـ 373,500 ريال، وPR-2026-0090 بـ 129,000 ريال.
-- **28 طلبًا تبدو مجزّأة**، منها بلاط نواف (3 طلبات، كل منها تحت 10,000) وكيابل حمد.
+- **28 طلبًا تبدو مجزّأة**، منها بلاط نواف (3 طلبات، كل منها تحت حد 10,000 الساري وقتها) وكيابل حمد.
 - **6 أزواج مكررة**، اعتُمد كل منها مرتين.
 - **فهد اعتمد طلبًا خلال إجازته**، بعد أن اعتمده سعد.
 - **كل رسائل الاعتماد في المحادثة (387 رسالة) بلا رقم طلب.**

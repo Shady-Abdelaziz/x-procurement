@@ -20,7 +20,7 @@ function validateNew(input, existing, users, today = null) {
   if (!to || !to.active) return 'اختر المفوَّض إليه';
   if (to.id === from.id) return 'لا يمكن التفويض للشخص نفسه';
   if (Number(input.created_by) === to.id) return 'لا يجوز أن ينشئ أحد تفويضًا لنفسه';
-  if (['pm', 'ceo', 'employee', 'supplier', 'cfo'].includes(to.role)) {
+  if (['pm', 'ceo', 'deputy_ceo', 'employee', 'supplier', 'cfo'].includes(to.role)) {
     return 'لا يجوز التفويض لمدير مشروع أو للرئيس التنفيذي أو لموظف موقع أو لمورد، حتى لا يعتمد شخص واحد مرحلتين';
   }
   if (!isDate(input.starts_on) || !isDate(input.ends_on)) return 'أدخل تاريخ البداية والنهاية';

@@ -10,10 +10,10 @@ const STATUS = {
   pending: 'بانتظار الاعتماد', approved: 'معتمد', rejected: 'مرفوض', returned: 'مُرجَع للتعديل', cancelled: 'ملغي',
 };
 const ROLE = {
-  employee: 'مهندس موقع', pm: 'مدير مشروع', cfo: 'المدير المالي', ceo: 'الرئيس التنفيذي', finance: 'المالية',
+  employee: 'مهندس موقع', pm: 'مدير مشروع', cfo: 'المدير المالي', ceo: 'الرئيس التنفيذي', deputy_ceo: 'نائب الرئيس التنفيذي', finance: 'المالية',
   procurement: 'المشتريات', ops: 'العمليات', admin: 'مسؤول النظام', supplier: 'مورد',
 };
-const STAGE = { pm: 'مدير المشروع', cfo: 'المدير المالي', ceo: 'الرئيس التنفيذي' };
+const STAGE = require('../lib/rules').STAGE_LABEL;
 const FLASH = {
   created: 'تم رفع الطلب',
   decided: 'تم تسجيل القرار',
@@ -24,6 +24,9 @@ const FLASH = {
   invited: 'تمت دعوة المورد',
   quote: 'تم رفع عرض السعر',
   deactivated: 'تم إيقاف الحساب',
+  project: 'تمت إضافة المشروع',
+  pm: 'تم تغيير مدير المشروع',
+  moved: 'تم نقل المهندس',
 };
 
 const sar = (h) => html`<span class="amount">${formatSar(h)}</span> <small class="cur">ر.س</small>`;
@@ -74,10 +77,11 @@ function nav(user, path, inboxCount) {
     links.push(tab('/inbox', 'بانتظاري', inboxCount ? html` <span class="count" aria-label="${inboxCount} بانتظار قرارك">${inboxCount}</span>` : ''));
   }
   if (user.role === 'employee') links.push(tab('/requests/new', '+ طلب جديد'));
-  if (['cfo', 'ceo', 'finance', 'ops', 'admin'].includes(user.role)) links.push(tab('/dashboard', 'لوحة المتابعة'));
+  if (['cfo', 'ceo', 'deputy_ceo', 'finance', 'ops', 'admin'].includes(user.role)) links.push(tab('/dashboard', 'لوحة المتابعة'));
   if (['cfo', 'admin', 'finance'].includes(user.role)) links.push(tab('/delegations', 'التفويض'));
   if (['procurement', 'admin'].includes(user.role)) links.push(tab('/suppliers', 'الموردون'));
-  if (['cfo', 'ceo', 'ops', 'admin'].includes(user.role)) links.push(tab('/audit', 'السجل'));
+  if (user.role === 'admin') links.push(tab('/projects', 'المشاريع'), tab('/users', 'المستخدمون'));
+  if (['cfo', 'ceo', 'deputy_ceo', 'ops', 'admin'].includes(user.role)) links.push(tab('/audit', 'السجل'));
   return html`<nav class="tabs" aria-label="القائمة">${links}</nav>`;
 }
 

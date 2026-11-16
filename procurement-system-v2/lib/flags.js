@@ -4,7 +4,7 @@
 // request's approval level so the person whose authority the combined total
 // needs makes the call.
 
-const { levelFor } = require('./rules');
+const { levelFor, CURRENT } = require('./rules');
 const { daysBetween } = require('./dates');
 
 const SPLIT_WINDOW_DAYS = 7; // splits found in the data were same-day; 7 leaves room for "next week's" order
@@ -16,9 +16,10 @@ const DUP_TOLERANCE = 0.001;
 /**
  * newReq / recent items: { id, requester_id, project_id, supplier_id, amount, date (YYYY-MM-DD) }
  * `recent` must already exclude cancelled, rejected and returned requests.
+ * policy: the approval policy to judge by (the current one unless replaying old data).
  * Returns [{ type: 'split'|'duplicate', relatedIds, combined, requiredLevel }].
  */
-function detect(newReq, recent) {
+function detect(newReq, recent, policy = CURRENT) {
   const flags = [];
   const others = recent.filter((r) => r.id !== newReq.id);
 
@@ -30,14 +31,14 @@ function detect(newReq, recent) {
   // Split: same supplier, same requester or project, within the window, and
   // each piece no bigger (in approval level) than the new request. Pieces that
   // already needed a higher level were not split to avoid anything.
-  const ownLevel = levelFor(newReq.amount);
+  const ownLevel = levelFor(newReq.amount, policy);
   const pieces = others.filter((r) => r.supplier_id === newReq.supplier_id
     && (r.requester_id === newReq.requester_id || r.project_id === newReq.project_id)
     && inWindow(r, SPLIT_WINDOW_DAYS)
-    && levelFor(r.amount) <= ownLevel);
+    && levelFor(r.amount, policy) <= ownLevel);
   if (pieces.length) {
     const combined = pieces.reduce((s, r) => s + r.amount, newReq.amount);
-    const combinedLevel = levelFor(combined);
+    const combinedLevel = levelFor(combined, policy);
     if (combinedLevel > ownLevel) {
       flags.push({ type: 'split', relatedIds: pieces.map((r) => r.id), combined, requiredLevel: combinedLevel });
     }
@@ -57,8 +58,8 @@ function detect(newReq, recent) {
 }
 
 /** The level a request must be approved at, given its flags. */
-function effectiveLevel(amount, flags) {
-  return Math.max(levelFor(amount), ...flags.map((f) => f.requiredLevel || 0));
+function effectiveLevel(amount, flags, policy = CURRENT) {
+  return Math.max(levelFor(amount, policy), ...flags.map((f) => f.requiredLevel || 0));
 }
 
 module.exports = { SPLIT_WINDOW_DAYS, DUP_WINDOW_DAYS, DUP_TOLERANCE, detect, effectiveLevel };

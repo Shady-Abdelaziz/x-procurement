@@ -8,10 +8,10 @@ const path = require('path');
 const { readRequests } = require('../lib/excel');
 const { parseChat, requestNumbers, isUnsaved } = require('../lib/chat');
 const { formatSar } = require('../lib/money');
-const { levelFor } = require('../lib/rules');
+const { levelFor, policyOn } = require('../lib/rules');
 const { detect } = require('../lib/flags');
 
-const LEVEL_NAME = { 1: 'مدير المشروع', 2: 'مدير المشروع + المدير المالي', 3: 'مدير المشروع + المدير المالي + الرئيس التنفيذي' };
+const LEVEL_NAME = { 1: 'مدير المشروع', 2: 'مدير المشروع + المدير المالي', 3: 'مدير المشروع + المدير المالي + الرئيس التنفيذي', 4: 'مدير المشروع + المدير المالي + الرئيس التنفيذي ونائبه' };
 const sar = (h) => `${formatSar(h)} ر.س`;
 const table = (head, rows) => [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.map((c) => String(c ?? '').replace(/\|/g, '/')).join(' | ')} |`)].join('\n');
 
@@ -56,13 +56,14 @@ async function analyze(xlsxPath, chatPath) {
   // ---------- missing approvals ----------
   const missing = [];
   for (const r of rows.filter((x) => x.status === 'approved')) {
-    const level = levelFor(r.amount);
+    const level = levelFor(r.amount, policyOn(r.date)); // the policy in force on the request's date
     const roles = new Set(r.approvers.map((a) => aliases.roles[a.who]));
     const hasCfo = roles.has('cfo') || roles.has('cfo_delegate');
     const lacks = [];
     if (!roles.has('pm')) lacks.push('مدير المشروع');
     if (level >= 2 && !hasCfo) lacks.push('المدير المالي');
     if (level >= 3 && !roles.has('ceo')) lacks.push('الرئيس التنفيذي');
+    if (level >= 4 && !roles.has('deputy_ceo')) lacks.push('نائب الرئيس التنفيذي');
     if (lacks.length) missing.push([r.request_no, r.date, r.requester, sar(r.amount), r.approvers_text, lacks.join('، ')]);
   }
   add('## 3. طلبات سُجّلت "معتمد" وينقصها اعتماد يشترطه الجدول',
@@ -75,7 +76,7 @@ async function analyze(xlsxPath, chatPath) {
   const key = (r) => ({ id: r.request_no, requester_id: r.requester, project_id: r.project, supplier_id: r.supplier, amount: r.amount, date: r.date });
   const splits = [], dups = [];
   live.forEach((r, i) => {
-    const flags = detect(key(r), live.slice(0, i).map(key));
+    const flags = detect(key(r), live.slice(0, i).map(key), policyOn(r.date));
     for (const f of flags) {
       if (f.type === 'split') splits.push([r.request_no, r.date, r.requester, r.supplier, sar(r.amount), f.relatedIds.join('، '), sar(f.combined), LEVEL_NAME[f.requiredLevel]]);
       else dups.push([r.request_no, r.date, r.requester, r.item, sar(r.amount), f.relatedIds.join('، ')]);

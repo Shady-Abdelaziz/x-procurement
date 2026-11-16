@@ -30,6 +30,7 @@
   if (!input || !preview) return;
   var cfoFrom = Number(input.getAttribute('data-cfo-from'));
   var ceoFrom = Number(input.getAttribute('data-ceo-from'));
+  var deputyFrom = Number(input.getAttribute('data-deputy-from'));
   var digits = { '٠': 0, '١': 1, '٢': 2, '٣': 3, '٤': 4, '٥': 5, '٦': 6, '٧': 7, '٨': 8, '٩': 9 };
 
   function parse(text) {
@@ -47,10 +48,17 @@
     var h = parse(input.value);
     if (!h) { preview.textContent = 'اكتبه كما في عرض السعر.'; return; }
     var sar = (h / 100).toLocaleString('en-US', { minimumFractionDigits: 2 });
-    var chain = h >= ceoFrom ? 'مدير المشروع ← المدير المالي ← الرئيس التنفيذي'
+    var chain = h >= deputyFrom ? 'مدير المشروع ← المدير المالي ← الرئيس التنفيذي ونائبه معًا'
+      : h >= ceoFrom ? 'مدير المشروع ← المدير المالي ← الرئيس التنفيذي'
       : h >= cfoFrom ? 'مدير المشروع ← المدير المالي' : 'مدير المشروع';
     preview.textContent = sar + ' ر.س · الاعتماد: ' + chain;
   }
   input.addEventListener('input', update);
   update();
+})();
+
+(function () {
+  // On a phone the tab bar scrolls sideways; keep the current tab in view.
+  var current = document.querySelector('.tabs [aria-current="page"]');
+  if (current && current.scrollIntoView) current.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 })();

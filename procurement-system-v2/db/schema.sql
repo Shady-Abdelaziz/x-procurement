@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS users (
   username       TEXT NOT NULL UNIQUE,
   password_hash  TEXT NOT NULL,
   name           TEXT NOT NULL,
-  role           TEXT NOT NULL CHECK (role IN ('employee','pm','cfo','ceo','finance','procurement','ops','admin','supplier')),
+  role           TEXT NOT NULL CHECK (role IN ('employee','pm','cfo','ceo','deputy_ceo','finance','procurement','ops','admin','supplier')),
   project_id     INTEGER REFERENCES projects(id),
   supplier_id    INTEGER REFERENCES suppliers(id),
   active         INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
@@ -48,7 +48,7 @@ CREATE INDEX IF NOT EXISTS idx_requests_project ON requests(project_id, status);
 CREATE TABLE IF NOT EXISTS approvals (
   id               INTEGER PRIMARY KEY,
   request_id       INTEGER NOT NULL REFERENCES requests(id),
-  stage            TEXT NOT NULL CHECK (stage IN ('pm','cfo','ceo')),
+  stage            TEXT NOT NULL CHECK (stage IN ('pm','cfo','ceo','deputy_ceo')),
   user_id          INTEGER NOT NULL REFERENCES users(id),
   on_behalf_of_id  INTEGER REFERENCES users(id),
   decision         TEXT NOT NULL CHECK (decision IN ('approved','rejected','returned')),
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS flags (
   type            TEXT NOT NULL CHECK (type IN ('split','duplicate')),
   related_ids     TEXT NOT NULL,           -- JSON array of request ids
   combined        INTEGER,                 -- halalas, split only
-  required_level  INTEGER CHECK (required_level IN (2,3)),
+  required_level  INTEGER CHECK (required_level IN (2,3,4)),
   created_at      TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_flags_request ON flags(request_id);

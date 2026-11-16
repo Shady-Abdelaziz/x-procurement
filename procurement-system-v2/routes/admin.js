@@ -10,10 +10,10 @@ const { HttpError } = require('../lib/html');
 const svc = require('../lib/requests');
 const { requireRole } = require('../middleware/auth');
 const pages = require('../views/pages');
-const { STATUS } = require('../views/layout');
+const { STATUS, ROLE: ROLE_NAME } = require('../views/layout');
 const { ah, idParam } = require('./util');
 
-const DASHBOARD_ROLES = ['cfo', 'ceo', 'finance', 'ops', 'admin'];
+const DASHBOARD_ROLES = ['cfo', 'ceo', 'deputy_ceo', 'finance', 'ops', 'admin'];
 
 /** Month window [start, end) in UTC for a Riyadh month YYYY-MM. */
 function monthRange(month) {
@@ -178,8 +178,118 @@ module.exports = function adminRoutes({ db }) {
     res.redirect(303, `/requests/${request.id}?ok=invited`);
   });
 
+  // ---------- projects (admin) ----------
+  // A new project (such as the fourth one that started in November 2026) is
+  // added here with its PM; engineers are linked to it from /users.
+  const activePms = () => db.prepare("SELECT id, name FROM users WHERE role = 'pm' AND active = 1 ORDER BY name").all();
+  const projectPage = (res, error = null, status = 200) => res.status(status).page('المشاريع', pages.projects({
+    list: db.prepare(`SELECT p.*, u.name AS pm_name,
+        (SELECT COUNT(*) FROM users e WHERE e.project_id = p.id AND e.role = 'employee' AND e.active = 1) AS engineers,
+        (SELECT COUNT(*) FROM requests r WHERE r.project_id = p.id AND r.status = 'pending') AS pending
+      FROM projects p LEFT JOIN users u ON u.id = p.pm_user_id ORDER BY p.id`).all(),
+    pms: activePms(), error,
+  }));
+  const pmById = (id) => db.prepare("SELECT * FROM users WHERE id = ? AND role = 'pm' AND active = 1").get(idParam(id));
+
+  router.get('/projects', requireRole('admin'), (req, res) => projectPage(res));
+
+  router.post('/projects', requireRole('admin'), (req, res) => {
+    const name = String(req.body.name || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+    const pm = pmById(req.body.pm_user_id);
+    if (!name) return projectPage(res, 'اكتب اسم المشروع', 400);
+    if (!pm) return projectPage(res, 'اختر مدير المشروع', 400);
+    if (db.prepare('SELECT 1 FROM projects WHERE name = ?').get(name)) return projectPage(res, 'يوجد مشروع بهذا الاسم', 400);
+    tx(db, () => {
+      db.prepare('INSERT INTO projects (name, pm_user_id) VALUES (?, ?)').run(name, pm.id);
+      svc.audit(db, { userId: req.user.id, action: 'project_created', ip: req.ip, details: { name, pm: pm.name } });
+    });
+    res.redirect(303, '/projects?ok=project');
+  });
+
+  router.post('/projects/:id/pm', requireRole('admin'), (req, res) => {
+    const project = db.prepare('SELECT * FROM projects WHERE id = ?').get(idParam(req.params.id));
+    if (!project) throw new HttpError(404, 'المشروع غير موجود');
+    const pm = pmById(req.body.pm_user_id);
+    if (!pm) return projectPage(res, 'اختر مدير مشروع نشطًا', 400);
+    if (pm.id === project.pm_user_id) return res.redirect(303, '/projects');
+    // A pending request filed by the new PM would then wait for its own requester.
+    const own = db.prepare("SELECT request_no FROM requests WHERE project_id = ? AND requester_id = ? AND status = 'pending' AND (',' || required_stages || ',') LIKE '%,pm,%'").get(project.id, pm.id);
+    if (own) return projectPage(res, `للمدير الجديد طلب بانتظار اعتماد مدير المشروع (${own.request_no})، فلا يعتمده بنفسه. أنهِ ذلك الطلب أولًا.`, 400);
+    tx(db, () => {
+      db.prepare('UPDATE projects SET pm_user_id = ? WHERE id = ?').run(pm.id, project.id);
+      svc.audit(db, { userId: req.user.id, action: 'project_pm_changed', ip: req.ip, details: { name: project.name, pm: pm.name } });
+    });
+    res.redirect(303, '/projects?ok=pm');
+  });
+
+  // ---------- users (admin) ----------
+  const INTERNAL_ROLES = ['employee', 'pm', 'cfo', 'ceo', 'deputy_ceo', 'finance', 'procurement', 'ops', 'admin'];
+  const SINGLE_HOLDER = ['cfo', 'ceo', 'deputy_ceo']; // the approval matrix names one person for each
+  const userPage = (req, res, extra = {}, status = 200) => res.status(status).page('المستخدمون', pages.users({
+    list: db.prepare(`SELECT u.*, (SELECT group_concat(p.name, '، ') FROM projects p WHERE p.pm_user_id = u.id) AS managed
+      FROM users u WHERE u.role != 'supplier' ORDER BY u.active DESC, u.role, u.name`).all(),
+    projectList: db.prepare('SELECT id, name FROM projects ORDER BY id').all(),
+    roles: INTERNAL_ROLES, me: req.user.id, ...extra,
+  }));
+
+  router.get('/users', requireRole('admin'), (req, res) => userPage(req, res));
+
+  router.post('/users', requireRole('admin'), ah(async (req, res) => {
+    const username = String(req.body.username || '').trim().toLowerCase();
+    const name = String(req.body.name || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+    const role = String(req.body.role || '');
+    const fail = (error) => userPage(req, res, { error, values: req.body }, 400);
+    if (!name) return fail('اكتب الاسم');
+    if (!/^[a-z0-9_.-]{3,30}$/.test(username)) return fail('اسم المستخدم: حروف إنجليزية صغيرة وأرقام، من 3 إلى 30');
+    if (!INTERNAL_ROLES.includes(role)) return fail('اختر الصلاحية');
+    if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) return fail('اسم المستخدم مستخدم');
+    let projectId = null;
+    if (role === 'employee') {
+      const project = db.prepare('SELECT id FROM projects WHERE id = ?').get(idParam(req.body.project_id));
+      if (!project) return fail('اختر مشروع مهندس الموقع');
+      projectId = project.id;
+    }
+    if (SINGLE_HOLDER.includes(role) && db.prepare('SELECT 1 FROM users WHERE role = ? AND active = 1').get(role)) {
+      return fail(`يوجد حساب نشط لـ${ROLE_NAME[role]}. أوقفه أولًا ثم أنشئ الحساب الجديد.`);
+    }
+    const password = crypto.randomBytes(9).toString('base64url');
+    const hash = await hashPassword(password);
+    tx(db, () => {
+      db.prepare('INSERT INTO users (username, password_hash, name, role, project_id) VALUES (?, ?, ?, ?, ?)').run(username, hash, name, role, projectId);
+      svc.audit(db, { userId: req.user.id, action: 'user_created', ip: req.ip, details: { username, role } });
+    });
+    userPage(req, res, { newCredentials: { username, password } });
+  }));
+
+  router.post('/users/:id/project', requireRole('admin'), (req, res) => {
+    const u = db.prepare("SELECT * FROM users WHERE id = ? AND role = 'employee' AND active = 1").get(idParam(req.params.id));
+    const project = db.prepare('SELECT * FROM projects WHERE id = ?').get(idParam(req.body.project_id));
+    if (!u) throw new HttpError(404, 'الحساب غير موجود');
+    if (!project) return userPage(req, res, { error: 'اختر المشروع' }, 400);
+    // Requests already filed keep their project and its PM; new ones go to the new project.
+    tx(db, () => {
+      db.prepare('UPDATE users SET project_id = ? WHERE id = ?').run(project.id, u.id);
+      svc.audit(db, { userId: req.user.id, action: 'user_project_changed', ip: req.ip, details: { username: u.username, name: project.name } });
+    });
+    res.redirect(303, '/users?ok=moved');
+  });
+
+  router.post('/users/:id/deactivate', requireRole('admin'), (req, res) => {
+    const u = db.prepare("SELECT * FROM users WHERE id = ? AND role != 'supplier'").get(idParam(req.params.id));
+    if (!u) throw new HttpError(404, 'الحساب غير موجود');
+    if (u.id === req.user.id) return userPage(req, res, { error: 'لا يمكنك إيقاف حسابك' }, 400);
+    const managed = db.prepare('SELECT name FROM projects WHERE pm_user_id = ?').all(u.id);
+    if (managed.length) return userPage(req, res, { error: `${u.name} مدير ${managed.map((p) => p.name).join('، ')}. عيّن مديرًا آخر من «المشاريع» أولًا.` }, 400);
+    tx(db, () => {
+      db.prepare('UPDATE users SET active = 0 WHERE id = ?').run(u.id);
+      db.prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id);
+      svc.audit(db, { userId: req.user.id, action: 'user_deactivated', ip: req.ip, details: { username: u.username } });
+    });
+    res.redirect(303, '/users?ok=deactivated');
+  });
+
   // ---------- audit ----------
-  router.get('/audit', requireRole('cfo', 'ceo', 'ops', 'admin'), (req, res) => {
+  router.get('/audit', requireRole('cfo', 'ceo', 'deputy_ceo', 'ops', 'admin'), (req, res) => {
     const q = String(req.query.q || '').trim().slice(0, 30);
     // Routine sign-ins and sign-outs are hidden unless asked for; failed ones always show.
     const all = req.query.all === '1';

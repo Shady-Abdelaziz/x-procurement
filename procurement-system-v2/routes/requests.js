@@ -23,14 +23,14 @@ module.exports = function requestRoutes({ db, uploadDir }) {
       .map((f) => [f.request_id, f.types.split(',')]));
     return list.map((r) => {
       const approvals = svc.approvalsFor(db, r.id);
-      const next = r.status === 'pending' ? rules.nextStage(r.required_stages, approvals) : null;
+      const open = r.status === 'pending' ? rules.openStages(r.required_stages, approvals) : [];
       return {
         ...r,
         waiting: svc.waitingFor(db, r),
         flags: flagTypes.get(r.id) || [],
         stages: r.required_stages.map((s) => {
           const a = approvals.find((x) => x.stage === s);
-          return { stage: s, state: a ? a.decision : s === next ? 'waiting' : 'todo' };
+          return { stage: s, state: a ? a.decision : open.includes(s) ? 'waiting' : 'todo' };
         }),
       };
     });
@@ -50,7 +50,12 @@ module.exports = function requestRoutes({ db, uploadDir }) {
   });
 
   router.get('/inbox', (req, res) => {
-    res.page('بانتظاري', pages.inbox({ rows: tableRows(svc.inboxFor(db, req.user)) }));
+    const delegation = svc.currentDelegation(db);
+    const rows = tableRows(svc.inboxFor(db, req.user)).map((r) => ({
+      ...r,
+      myStage: rules.canDecide({ user: req.user, request: r, project: { pm_user_id: r.pm_user_id }, approvals: svc.approvalsFor(db, r.id), delegation }).stage,
+    }));
+    res.page('بانتظاري', pages.inbox({ rows }));
   });
 
   router.get('/requests/new', requireRole('employee', 'pm'), (req, res) => {
@@ -93,7 +98,7 @@ module.exports = function requestRoutes({ db, uploadDir }) {
       user: req.user, request, approvals, flags, related, previous, replacedBy,
       attachments: db.prepare('SELECT * FROM attachments WHERE request_id = ? ORDER BY id').all(request.id),
       waiting: svc.waitingFor(db, request),
-      waitingStage: request.status === 'pending' ? rules.nextStage(request.required_stages, approvals) : null,
+      waitingStages: request.status === 'pending' ? rules.openStages(request.required_stages, approvals) : [],
       decision,
       canCancel: request.requester_id === req.user.id && request.status === 'pending',
       canResubmit: request.requester_id === req.user.id && ['returned', 'rejected'].includes(request.status) && !replacedBy,

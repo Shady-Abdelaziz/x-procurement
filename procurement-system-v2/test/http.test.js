@@ -84,11 +84,14 @@ test('129,000 SAR request needs PM, then CFO, then CEO', async () => {
   assert.equal(byItem('مصعد خدمة').status, 'approved');
 });
 
-test('the third per-floor tile request is raised to CFO level', () => {
-  const third = byItem('بلاط بورسلان 60×60 - الدور الثالث');
+test('since the 7,500 limit each tile order needs the CFO on its own; split pipes are raised', () => {
+  const tiles = app.db.prepare("SELECT required_stages FROM requests WHERE item LIKE 'بلاط بورسلان%'").all();
+  assert.deepEqual(tiles.map((t) => t.required_stages), ['pm,cfo', 'pm,cfo', 'pm,cfo']);
+  assert.equal(byItem('مواسير PPR - الدور الثاني').required_stages, 'pm');
+  const third = byItem('مواسير PPR - الدور الثالث');
   assert.equal(third.required_stages, 'pm,cfo');
   const flag = app.db.prepare("SELECT * FROM flags WHERE request_id = ? AND type = 'split'").get(third.id);
-  assert.equal(flag.combined, 2_835_571);
+  assert.equal(flag.combined, 885_000);
 });
 
 test('a PM\'s own request skips the PM stage and goes to the CFO', async () => {

@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 
 const { parseAmount, formatSar } = require('../lib/money');
 const { todayRiyadh, addDays, daysBetween } = require('../lib/dates');
-const { levelFor, requiredStages, nextStage, canDecide } = require('../lib/rules');
+const { levelFor, requiredStages, nextStage, openStages, canDecide, policyOn, POLICIES } = require('../lib/rules');
+const OLD = POLICIES[0]; // FIN-POL-007 before 2026-11-16: 10,000 / 50,000
 const { activeDelegation, validateNew } = require('../lib/delegation');
 const { detect, effectiveLevel } = require('../lib/flags');
 
@@ -39,10 +40,22 @@ test('addDays and daysBetween', () => {
 
 // ---------- rules ----------
 test('approval levels at the exact boundaries', () => {
-  assert.equal(levelFor(999_999), 1);
-  assert.equal(levelFor(1_000_000), 2);
+  assert.equal(levelFor(749_999), 1);
+  assert.equal(levelFor(750_000), 2);
   assert.equal(levelFor(4_999_999), 2);
   assert.equal(levelFor(5_000_000), 3);
+  assert.equal(levelFor(29_999_999), 3);
+  assert.equal(levelFor(30_000_000), 4);
+});
+
+test('the old policy still judges old data: 10,000 and 50,000, no fourth level', () => {
+  assert.equal(policyOn('2026-09-10'), OLD);
+  assert.equal(policyOn('2026-11-15'), OLD);
+  assert.equal(policyOn('2026-11-16').limits[0], 750_000);
+  assert.equal(levelFor(999_999, OLD), 1);
+  assert.equal(levelFor(1_000_000, OLD), 2);
+  assert.equal(levelFor(5_000_000, OLD), 3);
+  assert.equal(levelFor(90_000_000, OLD), 3);
 });
 
 test('required stages, including a PM\'s own request', () => {
@@ -51,6 +64,8 @@ test('required stages, including a PM\'s own request', () => {
   assert.deepEqual(requiredStages(1, true), ['cfo']);
   assert.deepEqual(requiredStages(2, true), ['cfo']);
   assert.deepEqual(requiredStages(3, true), ['cfo', 'ceo']);
+  assert.deepEqual(requiredStages(4), ['pm', 'cfo', 'ceo', 'deputy_ceo']);
+  assert.deepEqual(requiredStages(4, true), ['cfo', 'ceo', 'deputy_ceo']);
 });
 
 test('nextStage follows the order', () => {
@@ -104,6 +119,27 @@ test('CEO stage only for the CEO; finished or closed requests refuse everyone', 
   assert.equal(canDecide({ user: U.bandar, request: req(['pm'], { status: 'rejected' }), project, approvals: [] }).allowed, false);
 });
 
+test('from 300,000: the CEO and the deputy decide together, in either order', () => {
+  const D = { id: 7, role: 'deputy_ceo' };
+  const stages = ['pm', 'cfo', 'ceo', 'deputy_ceo'];
+  const upToCfo = [{ stage: 'pm', decision: 'approved', user_id: 1 }, { stage: 'cfo', decision: 'approved', user_id: 3 }];
+  assert.deepEqual(openStages(stages, upToCfo), ['ceo', 'deputy_ceo']);
+  assert.deepEqual(openStages(stages, [upToCfo[0]]), ['cfo'], 'not before the CFO');
+  assert.equal(canDecide({ user: D, request: req(stages), project, approvals: [upToCfo[0]] }).allowed, false);
+  const byDeputy = canDecide({ user: D, request: req(stages), project, approvals: upToCfo });
+  assert.equal(byDeputy.allowed, true);
+  assert.equal(byDeputy.stage, 'deputy_ceo');
+  assert.equal(canDecide({ user: U.ceo, request: req(stages), project, approvals: upToCfo }).stage, 'ceo');
+  const deputyFirst = [...upToCfo, { stage: 'deputy_ceo', decision: 'approved', user_id: 7 }];
+  assert.deepEqual(openStages(stages, deputyFirst), ['ceo']);
+  assert.equal(canDecide({ user: D, request: req(stages), project, approvals: deputyFirst }).allowed, false);
+  assert.equal(canDecide({ user: U.ceo, request: req(stages), project, approvals: deputyFirst }).allowed, true);
+  assert.equal(nextStage(stages, [...deputyFirst, { stage: 'ceo', decision: 'approved', user_id: 5 }]), null);
+  // Below 300,000 the deputy has no stage.
+  assert.equal(canDecide({ user: D, request: req(['pm', 'cfo', 'ceo']), project, approvals: upToCfo }).allowed, false);
+  assert.equal(canDecide({ user: U.fahd, request: req(stages), project, approvals: upToCfo }).allowed, false);
+});
+
 // ---------- delegation ----------
 test('delegation is active from the first to the last day, and not after ending early', () => {
   const d = { from_user_id: 3, to_user_id: 4, starts_on: '2026-10-20', ends_on: '2026-10-31' };
@@ -135,18 +171,20 @@ const r = (id, amount, date, extra = {}) => ({ id, requester_id: 6, project_id: 
 
 test('Nawaf\'s three tile requests raise the level to CFO', () => {
   const recent = [r(1, 946_571, '2026-09-10'), r(2, 949_000, '2026-09-10')];
-  const flags = detect(r(3, 940_000, '2026-09-10'), recent);
+  const flags = detect(r(3, 940_000, '2026-09-10'), recent, OLD);
   const split = flags.find((f) => f.type === 'split');
   assert.ok(split);
   assert.deepEqual(split.relatedIds, [1, 2]);
   assert.equal(split.combined, 2_835_571);
   assert.equal(split.requiredLevel, 2);
-  assert.equal(effectiveLevel(940_000, flags), 2);
+  assert.equal(effectiveLevel(940_000, flags, OLD), 2);
+  // Under the new policy each piece already needs the CFO, so nothing is raised.
+  assert.equal(detect(r(3, 940_000, '2026-09-10'), recent).some((f) => f.type === 'split'), false);
 });
 
 test('Hamad\'s two cable requests raise the level to CFO', () => {
-  const flags = detect(r(2, 954_000, '2026-10-05'), [r(1, 942_000, '2026-10-05')]);
-  assert.equal(effectiveLevel(954_000, flags), 2);
+  const flags = detect(r(2, 954_000, '2026-10-05'), [r(1, 942_000, '2026-10-05')], OLD);
+  assert.equal(effectiveLevel(954_000, flags, OLD), 2);
 });
 
 test('a small order next to a large approved one is not escalated', () => {

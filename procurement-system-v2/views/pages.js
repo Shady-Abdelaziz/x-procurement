@@ -1,7 +1,7 @@
 'use strict';
 const { html } = require('../lib/html');
 const { formatSar } = require('../lib/money');
-const { CFO_FROM, CEO_FROM } = require('../lib/rules');
+const { CFO_FROM, CEO_FROM, DEPUTY_FROM } = require('../lib/rules');
 const { sar, badge, dateTime, dateOnly, dayLabel, when, person, ROLE, STAGE, STATUS } = require('./layout');
 const { riyadhDateOf } = require('../lib/dates');
 
@@ -11,6 +11,7 @@ const ACTION = {
   access_denied: 'محاولة مرفوضة', delegation_created: 'إنشاء تفويض', delegation_ended: 'إنهاء تفويض مبكرًا',
   supplier_created: 'إضافة مورد', user_created: 'إنشاء حساب', user_deactivated: 'إيقاف حساب',
   supplier_invited: 'دعوة مورد', supplier_quote_uploaded: 'عرض سعر من مورد',
+  project_created: 'إضافة مشروع', project_pm_changed: 'تغيير مدير مشروع', user_project_changed: 'نقل مهندس لمشروع',
 };
 // Audit actions that deserve a colour in the log.
 const ACTION_TONE = { request_approved: 'ok', request_rejected: 'bad', request_returned: 'warn', access_denied: 'bad', login_failed: 'bad', delegation_created: 'info', delegation_ended: 'info' };
@@ -55,7 +56,8 @@ function requestTable(rows, { requester = true, stageColumn = false } = {}) {
   <th scope="col">الحالة</th><th scope="col">التاريخ</th><th scope="col" class="go"><span class="sr">فتح</span></th>
 </tr></thead>
 <tbody>${rows.map((r) => {
-    const waitingStage = (r.stages.find((s) => s.state === 'waiting') || {}).stage;
+    // In the inbox, the stage this user decides (the CEO and the deputy can both be open at once).
+    const waitingStage = r.myStage || (r.stages.find((s) => s.state === 'waiting') || {}).stage;
     return html`<tr class="${r.status === 'pending' && r.flags.length ? 'has-flag' : ''}">
   <td data-label="رقم الطلب"><a class="row-link req-no" href="/requests/${r.id}">${r.request_no}</a></td>
   <td data-label="الصنف" class="item-cell"><span class="item">${r.item}</span>${r.flags.length ? html` ${flagChips(r.flags)}` : ''}</td>
@@ -65,7 +67,7 @@ function requestTable(rows, { requester = true, stageColumn = false } = {}) {
   <td data-label="المبلغ" class="num"><span class="amount">${formatSar(r.amount)}</span> <small class="cur">ر.س</small></td>
   <td data-label="${stageColumn ? 'المرحلة' : 'المسار'}" class="path-cell">${stageColumn && waitingStage
     ? html`<span class="stage-pill">${STAGE[waitingStage]}</span>`
-    : html`<span class="path">${stageBar(r.stages)}</span>${r.waiting ? html`<small class="waiting-for">بانتظار ${r.waiting.replace(/\s*\((مدير المشروع|المدير المالي|الرئيس التنفيذي)\)$/, '')}</small>` : ''}`}</td>
+    : html`<span class="path">${stageBar(r.stages)}</span>${r.waiting ? html`<small class="waiting-for">بانتظار ${r.waiting.replace(/\s*\((?:مدير المشروع|المدير المالي|الرئيس التنفيذي|نائب الرئيس التنفيذي)\)/g, '')}</small>` : ''}`}</td>
   <td data-label="الحالة">${badge(r.status)}</td>
   <td data-label="التاريخ">${when(r.created_at)}</td>
   <td class="go" aria-hidden="true">‹</td>
@@ -152,7 +154,7 @@ ${error ? html`<p class="flash err" role="alert">${error}</p>` : ''}
     <label>الوحدة <input name="unit" value="${v('unit')}" placeholder="كيس، طن، حبة"></label>
   </div>
   <label>المبلغ الإجمالي شامل الضريبة (ر.س)
-    <input name="amount" value="${v('amount')}" inputmode="decimal" required data-amount data-cfo-from="${CFO_FROM}" data-ceo-from="${CEO_FROM}">
+    <input name="amount" value="${v('amount')}" inputmode="decimal" required data-amount data-cfo-from="${CFO_FROM}" data-ceo-from="${CEO_FROM}" data-deputy-from="${DEPUTY_FROM}">
     <small class="hint preview" data-amount-preview>اكتبه كما في عرض السعر.</small></label>
   <label>عرض السعر (صورة أو PDF)
     <input type="file" name="quotation" accept="image/*,application/pdf" required></label>
@@ -163,10 +165,10 @@ ${error ? html`<p class="flash err" role="alert">${error}</p>` : ''}
 }
 
 // The approval path as a row of stamps: the page's one distinctive element.
-function stageTrack(request, approvals, waitingStage) {
+function stageTrack(request, approvals, waitingStages) {
   return html`<ol class="track">${request.required_stages.map((s) => {
     const a = approvals.find((x) => x.stage === s);
-    const state = a ? a.decision : s === waitingStage ? 'waiting' : 'todo';
+    const state = a ? a.decision : waitingStages.includes(s) ? 'waiting' : 'todo';
     const symbol = { approved: '✓', rejected: '✕', returned: '↺', waiting: '…', todo: '' }[state];
     return html`<li class="step step-${state}">
       <span class="stamp" aria-hidden="true">${symbol}</span>
@@ -190,7 +192,7 @@ function flagBox(flags, related) {
 </section>`)}`;
 }
 
-function requestDetail({ user, request, approvals, flags, related, previous, replacedBy, attachments, waiting, waitingStage, decision, canCancel, canResubmit, canInvite, suppliers, invites, history }) {
+function requestDetail({ user, request, approvals, flags, related, previous, replacedBy, attachments, waiting, waitingStages, decision, canCancel, canResubmit, canInvite, suppliers, invites, history }) {
   const side = [];
   if (decision && decision.allowed) {
     side.push(html`<section class="panel decide">
@@ -252,7 +254,7 @@ function requestDetail({ user, request, approvals, flags, related, previous, rep
     <section class="panel">
       <h2>مسار الاعتماد</h2>
       ${waiting ? html`<p class="waiting">بانتظار: ${waiting}</p>` : ''}
-      ${stageTrack(request, approvals, waitingStage)}
+      ${stageTrack(request, approvals, waitingStages)}
       ${approvals.filter((a) => a.comment).map((a) => html`<blockquote class="comment"><strong>${a.user_name}:</strong> ${a.comment}</blockquote>`)}
     </section>
   </div>
@@ -375,6 +377,60 @@ ${tableCard({ title: 'قائمة الموردين', count: list.length }, html`<
 <tbody>${list.map((s) => html`<tr><td data-label="المورد" class="name-cell">${s.name}</td><td data-label="حسابات نشطة" class="num">${accounts.get(s.name) || html`<span class="muted">0</span>`}</td></tr>`)}</tbody></table>`)}`;
 }
 
+// ---------- projects and users (admin) ----------
+
+const activeBadge = (active) => (active
+  ? html`<span class="badge badge-approved"><i class="dot" aria-hidden="true"></i>نشط</span>`
+  : html`<span class="badge badge-cancelled"><i class="dot" aria-hidden="true"></i>موقوف</span>`);
+
+function projects({ list, pms, error }) {
+  const pmOptions = (selected) => pms.map((u) => html`<option value="${u.id}" ${u.id === selected ? 'selected' : ''}>${u.name}</option>`);
+  return html`${pageHead('المشاريع', { sub: 'كل مشروع له مدير مشروع واحد يعتمد مرحلته. مهندسو الموقع يُربطون بمشاريعهم من صفحة المستخدمين.' })}
+${error ? html`<p class="flash err" role="alert">${error}</p>` : ''}
+<form method="post" action="/projects" class="form panel form-card">
+  <h2>إضافة مشروع</h2>
+  <label>اسم المشروع <input name="name" maxlength="80" required></label>
+  <label>مدير المشروع <select name="pm_user_id" required><option value="">اختر</option>${pmOptions(null)}</select>
+    <small class="hint">إن لم يكن له حساب بعد، أنشئه من «المستخدمون» بصلاحية مدير مشروع.</small></label>
+  <button class="btn primary block">إضافة المشروع</button>
+</form>
+${tableCard({ title: 'المشاريع', count: list.length }, html`<table class="data compact">
+<thead><tr><th scope="col">المشروع</th><th scope="col">مدير المشروع</th><th scope="col" class="num">مهندسو الموقع</th><th scope="col" class="num">طلبات بانتظار الاعتماد</th><th scope="col">تغيير المدير</th></tr></thead>
+<tbody>${list.map((p) => html`<tr><td data-label="المشروع" class="name-cell">${p.name}</td>
+<td data-label="مدير المشروع">${p.pm_name ? person(p.pm_name) : html`<span class="muted">—</span>`}</td>
+<td data-label="مهندسو الموقع" class="num">${p.engineers}</td>
+<td data-label="بانتظار الاعتماد" class="num">${p.pending}</td>
+<td data-label="تغيير المدير"><form method="post" action="/projects/${p.id}/pm" class="inline-form" data-confirm="تغيير مدير مشروع ${p.name}؟ الطلبات المنتظرة اعتماد مدير المشروع تنتقل للمدير الجديد.">
+  <select name="pm_user_id" aria-label="المدير الجديد لمشروع ${p.name}" required>${pmOptions(p.pm_user_id)}</select> <button class="btn small">حفظ</button></form></td></tr>`)}</tbody></table>`)}`;
+}
+
+function users({ list, projectList, roles, me, newCredentials, error, values = {} }) {
+  const v = (k) => (values[k] === undefined ? '' : String(values[k]));
+  return html`${pageHead('المستخدمون', { sub: 'حسابات الموظفين. حسابات الموردين في صفحة «الموردون».' })}
+${error ? html`<p class="flash err" role="alert">${error}</p>` : ''}
+${newCredentials ? html`<div class="flash ok" role="status">الحساب: <strong>${newCredentials.username}</strong>، كلمة المرور: <code>${newCredentials.password}</code><br>تظهر مرة واحدة فقط. أرسلها لصاحبها بطريقة آمنة.</div>` : ''}
+<form method="post" action="/users" class="form panel form-card">
+  <h2>إضافة مستخدم</h2>
+  <label>الاسم <input name="name" maxlength="60" required value="${v('name')}"></label>
+  <label>اسم المستخدم <input name="username" pattern="[a-z0-9_.-]{3,30}" required dir="ltr" value="${v('username')}">
+    <small class="hint">حروف إنجليزية صغيرة وأرقام، من 3 إلى 30.</small></label>
+  <label>الصلاحية <select name="role" required>${roles.map((r) => html`<option value="${r}" ${v('role') === r ? 'selected' : ''}>${ROLE[r]}</option>`)}</select></label>
+  <label>المشروع (لمهندس الموقع) <select name="project_id"><option value="">—</option>${projectList.map((p) => html`<option value="${p.id}" ${v('project_id') === String(p.id) ? 'selected' : ''}>${p.name}</option>`)}</select>
+    <small class="hint">مدير المشروع يُربط بمشروعه من صفحة «المشاريع».</small></label>
+  <button class="btn primary block">إنشاء الحساب</button>
+</form>
+${tableCard({ title: 'المستخدمون', count: list.length }, html`<table class="data compact">
+<thead><tr><th scope="col">الاسم</th><th scope="col">اسم المستخدم</th><th scope="col">الصلاحية</th><th scope="col">المشروع</th><th scope="col">الحالة</th><th scope="col"><span class="sr">إجراء</span></th></tr></thead>
+<tbody>${list.map((u) => html`<tr><td data-label="الاسم">${person(u.name)}</td>
+<td data-label="اسم المستخدم"><span dir="ltr" class="code">${u.username}</span></td>
+<td data-label="الصلاحية">${ROLE[u.role]}</td>
+<td data-label="المشروع">${u.role === 'employee' && u.active
+    ? html`<form method="post" action="/users/${u.id}/project" class="inline-form"><select name="project_id" aria-label="مشروع ${u.name}">${projectList.map((p) => html`<option value="${p.id}" ${p.id === u.project_id ? 'selected' : ''}>${p.name}</option>`)}</select> <button class="btn small">نقل</button></form>`
+    : u.managed ? u.managed : html`<span class="muted">—</span>`}</td>
+<td data-label="الحالة">${activeBadge(u.active)}</td>
+<td class="actions-cell">${u.active && u.id !== me ? html`<form method="post" action="/users/${u.id}/deactivate" data-confirm="إيقاف حساب ${u.name}؟"><button class="btn small">إيقاف</button></form>` : ''}</td></tr>`)}</tbody></table>`)}`;
+}
+
 function supplierHome({ requests }) {
   return html`${pageHead('طلبات عروض الأسعار', { sub: 'الطلبات التي دُعيت لتقديم عرض سعر عليها.' })}
 ${requests.length ? tableCard({}, html`<table class="data">
@@ -469,4 +525,4 @@ function errorPage({ status, message, home = '/' }) {
 <p>${message}</p><p><a class="btn" href="${home}">العودة للرئيسية</a></p></section>`;
 }
 
-module.exports = { login, home, inbox, newRequest, requestDetail, dashboard, delegations, suppliers, supplierHome, supplierRequest, auditPage, errorPage };
+module.exports = { login, home, inbox, newRequest, requestDetail, dashboard, delegations, suppliers, projects, users, supplierHome, supplierRequest, auditPage, errorPage };
