@@ -6,7 +6,7 @@
 
 ## English
 
-A technical assessment. The brief came from Sara, Operations Manager. Purchase requests are run today through a WhatsApp group and an Excel sheet, and the chaos is growing.
+A mobile-first Arabic web system for purchase requests and approvals. It replaces a WhatsApp group and an Excel sheet with one place where every request is recorded, routed by the approval matrix, and traced to a named approver. The company and its data are sample data for the demo.
 
 ### Run it
 
@@ -49,7 +49,7 @@ The full account list and step-by-step test scenarios for every role are in [`ط
 
 ### Change of 16 November 2026
 
-Sara: the first limit is now **7,500** instead of 10,000; from **300,000** the **CEO and the deputy CEO together** must approve; and a **fourth project** started this week.
+The approval policy changed: the first limit is now **7,500** instead of 10,000; from **300,000** the **CEO and the deputy CEO together** must approve; and a **fourth project** was added.
 
 - New matrix: under 7,500 the PM; from 7,500 + CFO; from 50,000 + CEO; from 300,000 + CEO **and** deputy CEO, both required, in either order.
 - Requests filed before the change keep their saved path. The Excel analysis is still judged by the rules in force on each request's date, so its findings did not change.
@@ -58,35 +58,29 @@ Sara: the first limit is now **7,500** instead of 10,000; from **300,000** the *
 
 Decisions and open questions: [`docs/change-2026-11-16.md`](docs/change-2026-11-16.md).
 
-### What I understood was asked
+### Why it exists
 
-Understand the purchasing problem from the real data, decide what to build, build it, and explain every decision.
+The goal is to fix the purchasing process starting from its data: analyse the existing Excel sheet and chat, then build a system that closes the gaps found, with every design decision explained.
 
-The brief left three decisions open:
-- reuse or rebuild the previous developer's code;
-- the scope;
-- the tool.
-
-Constraints that were not in the written brief, and that the system handles:
+What the system is designed around:
 - Site staff use only a mobile phone.
-- The CFO (Fahd) is on leave 20–31 October with Saad as delegate, and this repeats every few months.
-- Management suspects people get around approval limits.
+- The CFO goes on leave every few months and delegates to a colleague (in the sample data: Fahd to Saad, 20–31 October).
+- Some requests are split to stay under approval limits.
 - Suppliers will log in later.
-- When Sara can't be reached: decide and write down why.
 
-### What is delivered
+### What's inside
 
-| Deliverable | Where |
+| Part | Where |
 |---|---|
 | Working system | [`procurement-system-v2/`](procurement-system-v2/) |
 | Run & test guide (Arabic) | [`procurement-system-v2/طريقة_التشغيل.md`](procurement-system-v2/طريقة_التشغيل.md) |
 | Data analysis of the Excel sheet and the chat, reproducible with a script | [`procurement-system-v2/docs/DATA_ANALYSIS.md`](procurement-system-v2/docs/DATA_ANALYSIS.md) |
-| Previous code review: **rebuild**, with file:line evidence | [`docs/old-system-review.md`](docs/old-system-review.md) |
-| Decisions made without Sara | [`procurement-system-v2/README.md`](procurement-system-v2/README.md) |
+| Review of an earlier version by another developer, and why it was rebuilt | [`docs/old-system-review.md`](docs/old-system-review.md) |
+| Design decisions | [`procurement-system-v2/README.md`](procurement-system-v2/README.md) |
 | The 16 November change: what changed and why | [`docs/change-2026-11-16.md`](docs/change-2026-11-16.md) |
 | Final design document | [`docs/designs/procurement-system.md`](docs/designs/procurement-system.md) |
 | Design draft and review reports | [`docs/review/`](docs/review/) |
-| Original assessment files | `طلبات_الشراء.xlsx`, `محادثة_القروب.txt`, `جدول_الصلاحيات.pdf`, `النظام_السابق/` |
+| Sample data and the earlier version | `طلبات_الشراء.xlsx`, `محادثة_القروب.txt`, `جدول_الصلاحيات.pdf`, `النظام_السابق/` |
 
 ### How each problem is solved
 
@@ -118,7 +112,7 @@ Constraints that were not in the written brief, and that the system handles:
 
 ## العربية
 
-حل اختبار تقني. الطلب جاء من سارة، مديرة العمليات: طلبات الشراء تُدار اليوم في قروب واتساب وملف إكسل، والفوضى تتزايد.
+نظام ويب عربي لطلبات الشراء والاعتماد، مصمم للجوال أولًا. يحل محل قروب واتساب وملف إكسل: كل طلب يُسجَّل في مكان واحد، ويُوجَّه حسب جدول الصلاحيات، ويرتبط كل اعتماد باسم صاحبه. الشركة وبياناتها بيانات تجريبية للعرض.
 
 ### التشغيل
 
@@ -161,7 +155,7 @@ npm start
 
 ### تعديل 16 نوفمبر 2026
 
-سارة: الحد الأول صار **7,500** بدل 10,000، ومن **300,000** فأكثر يلزم اعتماد **الرئيس التنفيذي ونائبه معًا**، وبدأ **مشروع رابع** هذا الأسبوع.
+تغيّرت سياسة الاعتماد: الحد الأول صار **7,500** بدل 10,000، ومن **300,000** فأكثر يلزم اعتماد **الرئيس التنفيذي ونائبه معًا**، وأُضيف **مشروع رابع**.
 
 - الجدول الجديد: أقل من 7,500 مدير المشروع. من 7,500 يُضاف المدير المالي. من 50,000 يُضاف الرئيس التنفيذي. من 300,000 الرئيس التنفيذي **ونائبه**، الاثنان لازمان وبأي ترتيب.
 - الطلبات المرفوعة قبل التعديل تبقى على مسارها المحفوظ. وتحليل الإكسل يبقى بالجدول الساري في تاريخ كل طلب، فنتائجه لم تتغير.
@@ -170,35 +164,29 @@ npm start
 
 القرارات والأسئلة المفتوحة: [`docs/change-2026-11-16.md`](docs/change-2026-11-16.md).
 
-### ما فهمته من المطلوب
+### لماذا هذا المشروع
 
-المطلوب أن أفهم مشكلة طلبات الشراء من البيانات الحقيقية، وأقرر ماذا أبني، ثم أبنيه وأشرح كل قرار.
+الهدف إصلاح دورة طلبات الشراء انطلاقًا من بياناتها: تحليل ملف الإكسل والمحادثة، ثم بناء نظام يسد الثغرات التي ظهرت، مع شرح كل قرار في التصميم.
 
-الطلب ترك لي ثلاثة قرارات:
-- إكمال كود المطوّر السابق أو إعادة البناء.
-- النطاق.
-- الأداة.
-
-قيود لم تُكتب في الطلب، ويتعامل معها النظام:
+ما بُني النظام على أساسه:
 - موظفو المواقع يستخدمون الجوال فقط.
-- المدير المالي (فهد) في إجازة من 20 إلى 31 أكتوبر، وسعد يفوَّض عنه، وهذا يتكرر كل بضعة أشهر.
-- الإدارة تشك أن هناك من يتحايل على حدود الاعتماد.
+- المدير المالي يأخذ إجازة كل بضعة أشهر ويفوّض زميلًا (في البيانات التجريبية: فهد يفوّض سعد من 20 إلى 31 أكتوبر).
+- بعض الطلبات تُجزّأ لتبقى تحت حدود الاعتماد.
 - الموردون سيدخلون النظام لاحقًا.
-- حين لا أستطيع الوصول لسارة، أقرر وأوثّق السبب.
 
-### ما سلّمته
+### محتويات المشروع
 
-| المطلوب | أين تجده |
+| الجزء | أين تجده |
 |---|---|
 | نظام يعمل | [`procurement-system-v2/`](procurement-system-v2/) |
 | دليل التشغيل والتجربة | [`procurement-system-v2/طريقة_التشغيل.md`](procurement-system-v2/طريقة_التشغيل.md) |
 | تحليل الإكسل والمحادثة، مع سكربت يعيد إنتاجه | [`procurement-system-v2/docs/DATA_ANALYSIS.md`](procurement-system-v2/docs/DATA_ANALYSIS.md) |
-| قرار الكود السابق: **إعادة بناء**، مع مكان كل مشكلة في الكود | [`docs/old-system-review.md`](docs/old-system-review.md) |
-| القرارات المتخذة دون الرجوع لسارة | [`procurement-system-v2/README.md`](procurement-system-v2/README.md) |
+| مراجعة نسخة سابقة كتبها مطوّر آخر، وسبب إعادة البناء | [`docs/old-system-review.md`](docs/old-system-review.md) |
+| قرارات التصميم | [`procurement-system-v2/README.md`](procurement-system-v2/README.md) |
 | تعديل 16 نوفمبر: ما تغيّر ولماذا | [`docs/change-2026-11-16.md`](docs/change-2026-11-16.md) |
 | وثيقة التصميم النهائية | [`docs/designs/procurement-system.md`](docs/designs/procurement-system.md) |
 | مسودة التصميم وتقارير مراجعته | [`docs/review/`](docs/review/) |
-| ملفات الاختبار الأصلية | `طلبات_الشراء.xlsx`، `محادثة_القروب.txt`، `جدول_الصلاحيات.pdf`، `النظام_السابق/` |
+| البيانات التجريبية والنسخة السابقة | `طلبات_الشراء.xlsx`، `محادثة_القروب.txt`، `جدول_الصلاحيات.pdf`، `النظام_السابق/` |
 
 ### كيف يحل النظام كل نقطة
 
@@ -233,11 +221,11 @@ npm start
 ```text
 README.md                    this file / هذا الملف
 procurement-system-v2/       the new system: code, tests, run guide, data analysis
-docs/old-system-review.md    previous code review / تقييم الكود السابق
+docs/old-system-review.md    review of the earlier version / مراجعة النسخة السابقة
 docs/designs/                final design / التصميم النهائي
 docs/review/                 design draft and reviews / المسودة والمراجعات
-النظام_السابق/                previous developer's code, as received / الكود السابق كما استُلم
-طلبات_الشراء.xlsx             original assessment files / ملفات الاختبار الأصلية
+النظام_السابق/                earlier version by another developer / نسخة سابقة كتبها مطوّر آخر
+طلبات_الشراء.xlsx             sample data / بيانات تجريبية
 محادثة_القروب.txt
 جدول_الصلاحيات.pdf
 ```

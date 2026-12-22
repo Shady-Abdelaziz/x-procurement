@@ -16,9 +16,9 @@ The previous developer's code is not reused (see Alternative A). A few low-risk 
 
 ### Context and Sources
 
-This is a job-interview assessment. The brief comes from **Sara (Operations Manager)**, who owns the process and decides policy questions. Deliverables: working code, a data analysis that can be reproduced by a script, and this design with its decisions. When Sara could not be asked, the author decided and recorded why (see Open Questions and the decision notes in each section).
+The process owner is **Sara (Operations Manager)**, who decides policy questions. The project has three parts: working code, a data analysis that can be reproduced by a script, and this design with its decisions. Where the policy leaves a question open, the author decided and recorded why (see Open Questions and the decision notes in each section).
 
-Inputs, in the assessment folder: `طلبات_الشراء.xlsx` (purchase requests, Aug-Oct 2026), `محادثة_القروب.txt` (WhatsApp group export), `جدول_الصلاحيات.pdf` (approval matrix FIN-POL-007), and `النظام_السابق/` (the previous code).
+Inputs, in the repository root (sample data): `طلبات_الشراء.xlsx` (purchase requests, Aug-Oct 2026), `محادثة_القروب.txt` (WhatsApp group export), `جدول_الصلاحيات.pdf` (approval matrix FIN-POL-007), and `النظام_السابق/` (the previous code).
 
 **FIN-POL-007 (the matrix)**: under 10,000 SAR the project manager (PM) approves; 10,000 to under 50,000 adds the CFO; 50,000 and above adds the CEO.
 
@@ -248,10 +248,10 @@ Arabic, right-to-left, one column on phones, tap targets at least 44 px. The fil
 Rejected: the defects sit in authorization (any logged-in user approves any stage; check only in the browser), delegation (no dates, anyone can create one), authentication (unsalted MD5, `secret123` JWT), uploads (no login, original names), SQL injection in search, and the 50,000 boundary (`> 50000`). Fixing them touches every route and the schema; the rest would still need the same security review before suppliers log in.
 
 ### B. Next.js with PostgreSQL
-Rejected: about 20 internal users and a few hundred requests a quarter do not need a separate database server, and the assessor would have to run one. The schema can move to PostgreSQL later with changes to the driver, triggers and date functions.
+Rejected: about 20 internal users and a few hundred requests a quarter do not need a separate database server, and it would make the demo harder to run. The schema can move to PostgreSQL later with changes to the driver, triggers and date functions.
 
 ### C. Low-code (Power Apps, AppSheet)
-Rejected: per-user licences, split detection is hard to express, narrow access for outside suppliers is costly, and there is no code to assess.
+Rejected: per-user licences, split detection is hard to express, narrow access for outside suppliers is costly, and the logic would be harder to test and version.
 
 ### D. Keep WhatsApp and read it automatically
 Rejected: the business API cannot read an existing personal group, parsing free text still guesses which request an approval means, and a message does not prove identity.
@@ -295,7 +295,7 @@ Rejected: the 7-day window means old rows never affect new requests, and the ana
 
 ## Detailed Implementation Plan
 
-All files are under `procurement-system-v2/` in the assessment folder. `النظام_السابق/` and the root `docs/` are not changed by the build.
+All files are under `procurement-system-v2/`. `النظام_السابق/` and the root `docs/` are not changed by the build.
 
 ### Implementation decisions
 
